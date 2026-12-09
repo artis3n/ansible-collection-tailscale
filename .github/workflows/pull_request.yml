@@ -59,7 +59,6 @@ jobs:
         scenario:
           - role-machine-default
           - role-machine-state-absent
-          # - role-machine-idempotent-up
           - role-machine-strategy-free
 
     steps:
