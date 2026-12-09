@@ -20,7 +20,7 @@ ansible-galaxy collection install artis3n.tailscale
 ```
 
 Supported operating systems for Tailscale devices:
-- Debian / Ubuntu
+- Debian / Ubuntu / Linux Mint
 - CentOS / RedHat
 - Rocky Linux / AlmaLinux
 - Amazon Linux 2023
