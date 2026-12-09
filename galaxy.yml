@@ -40,3 +40,4 @@ build_ignore:
   - '.DS_Store'
   - 'AGENTS.md'
   - 'docs'
+  - '.claude'

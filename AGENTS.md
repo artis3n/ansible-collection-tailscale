@@ -37,6 +37,8 @@ A change is done when every item on its list is done.
 
 ## Agent skills
 
+Work in this repo uses [Matt Pocock's skills](https://github.com/mattpocock/skills). In Claude Code they come from the `mattpocock-skills` plugin, which `.claude/settings.json` enables; install it once per clone with `claude plugin install mattpocock-skills@claude-plugins-official --scope project`. The sections below configure the skills for this repo.
+
 ### Issue tracker
 
 Issues and specs live in this repo's GitHub Issues (`artis3n/ansible-collection-tailscale`), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
