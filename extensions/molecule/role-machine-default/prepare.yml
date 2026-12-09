@@ -53,19 +53,13 @@
             name: headscale
           register: headscale_info
 
-        - name: Fetch Headscale network info
-          community.docker.docker_network_info:
-            name: headscale
-          register: headscale_network
-
-        - name: Get instance names
-          ansible.builtin.set_fact:
-            instance_names: "{{ headscale_network.network.Containers | dict2items | selectattr('value.Name', 'match', '^instance') | map(attribute='value.Name') | list }}"
-
-        - name: Set hosts override for Headscale
-          delegate_to: "{{ item }}"
-          loop: "{{ instance_names }}"
-          ansible.builtin.lineinfile:
-            path: /etc/hosts
-            line: "{{ headscale_info.container.NetworkSettings.Networks.headscale.IPAddress }}  headscale"
-            unsafe_writes: true  # Hosts file in the docker container can't be written to atomically
+- name: Prepare Headscale | Point instances at Headscale
+  hosts: instance*
+  gather_facts: false
+  tasks:
+    - name: Set hosts override for Headscale
+      when: lookup('ansible.builtin.env', 'USE_HEADSCALE', default=false) | bool
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "{{ hostvars['localhost'].headscale_info.container.NetworkSettings.Networks.headscale.IPAddress }}  headscale"
+        unsafe_writes: true  # Hosts file in the docker container can't be written to atomically
