@@ -10,7 +10,7 @@ on:
       image:
         required: false
         type: string
-        default: 'geerlingguy/docker-ubuntu2404-ansible:latest'
+        default: 'geerlingguy/docker-ubuntu2604-ansible:latest'
       command:
         required: false
         type: string
