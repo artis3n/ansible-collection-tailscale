@@ -49,7 +49,6 @@ jobs:
       - name: Lint
         run: make lint
 
-  # Headscale needs no secrets, so this runs on pull_request: no approval, and a PR's own changes to this job are tested
   molecule-headscale:
     name: "Test Headscale Compatibility"
     runs-on: ubuntu-24.04
