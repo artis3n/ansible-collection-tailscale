@@ -7,10 +7,10 @@
 This role installs and configures [Tailscale][] on a Linux target.
 
 Supported operating systems:
-- Debian / Ubuntu
+- Debian / Ubuntu / Linux Mint
 - CentOS / RedHat
 - Rocky Linux / AlmaLinux
-- Amazon Linux 2023 / Amazon Linux 2
+- Amazon Linux 2023
 - Fedora
 - Arch Linux
 - OpenSUSE

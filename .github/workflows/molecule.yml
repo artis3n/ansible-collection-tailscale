@@ -10,14 +10,14 @@ on:
       image:
         required: false
         type: string
-        default: 'geerlingguy/docker-ubuntu2404-ansible:latest'
+        default: 'geerlingguy/docker-ubuntu2604-ansible:latest'
       command:
         required: false
         type: string
       runner:
         required: false
         type: string
-        default: ubuntu-24.04
+        default: ubuntu-latest
     secrets:
       tailscale_key:
         required: true

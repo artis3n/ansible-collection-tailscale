@@ -26,33 +26,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Latest release of each distro only
         image:
           - geerlingguy/docker-amazonlinux2023-ansible:latest
-          - geerlingguy/docker-rockylinux10-ansible
-          - geerlingguy/docker-rockylinux9-ansible:latest
-          - geerlingguy/docker-ubuntu2404-ansible:latest
-          - ghcr.io/fkonradmain/docker-linuxmint22-ansible:latest
-          - geerlingguy/docker-ubuntu2204-ansible:latest
+          - geerlingguy/docker-rockylinux10-ansible:latest
+          - geerlingguy/docker-ubuntu2604-ansible:latest
+          - ghcr.io/artis3n/docker-linuxmint-ansible:latest
           - geerlingguy/docker-debian13-ansible:latest
-          - geerlingguy/docker-debian12-ansible:latest
-          - geerlingguy/docker-fedora43-ansible:latest
-          - geerlingguy/docker-fedora42-ansible:latest
-          - geerlingguy/docker-fedora41-ansible:latest
-          - carlodepieri/docker-archlinux-ansible:latest
+          - geerlingguy/docker-fedora45-ansible:latest
+          - marcstraube/archlinux-ansible:latest
           - ghcr.io/artis3n/docker-opensuse-tumbleweed-ansible:latest
-          - geerlingguy/docker-opensuseleap15-ansible:latest
+          - geerlingguy/docker-opensuseleap16-ansible:latest
         scenario:
           - role-machine-default
-        include:
-          # Add command overrides for distros that require it
-          - image: geerlingguy/docker-debian11-ansible:latest
-            command: /lib/systemd/systemd
-            scenario: role-machine-default
 
     uses: ./.github/workflows/molecule.yml
+    # To override an image's init, set `command` in an include entry and pass it to molecule.yml
     with:
       image: ${{ matrix.image }}
-      command: ${{ matrix.command }}
       scenario: ${{ matrix.scenario }}
     secrets:
       tailscale_key: ${{ secrets.TAILSCALE_CI_KEY }}
@@ -109,6 +100,8 @@ jobs:
     name: "Run Molecule Scenario: role-machine-reinstall"
     uses: ./.github/workflows/molecule.yml
     with:
+      # Needs a RHEL-like image: this scenario tests the dnf reinstall path
+      image: "geerlingguy/docker-rockylinux10-ansible:latest"
       scenario: "role-machine-reinstall"
     secrets:
       tailscale_key: ${{ secrets.TAILSCALE_CI_KEY }}

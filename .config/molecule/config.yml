@@ -12,7 +12,7 @@ driver:
 
 platforms:
   - name: instance
-    image: ${MOLECULE_DISTRO:-geerlingguy/docker-ubuntu2404-ansible:latest}
+    image: ${MOLECULE_DISTRO:-geerlingguy/docker-ubuntu2604-ansible:latest}
     command: ${MOLECULE_COMMAND:-/usr/sbin/init}
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw

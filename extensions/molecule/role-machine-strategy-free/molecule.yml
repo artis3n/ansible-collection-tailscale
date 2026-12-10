@@ -4,7 +4,7 @@ platforms:
   - name: instance-1
     groups:
       - instances
-    image: ${MOLECULE_DISTRO:-geerlingguy/docker-ubuntu2404-ansible:latest}
+    image: ${MOLECULE_DISTRO:-geerlingguy/docker-ubuntu2604-ansible:latest}
     command: ${MOLECULE_COMMAND:-/usr/sbin/init}
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
@@ -19,7 +19,7 @@ platforms:
   - name: instance-2
     groups:
       - instances
-    image: 'ghcr.io/artis3n/docker-amazonlinux2023-ansible:latest'
+    image: 'geerlingguy/docker-amazonlinux2023-ansible:latest'
     command: ${MOLECULE_COMMAND:-/usr/sbin/init}
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
