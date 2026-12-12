@@ -2,28 +2,24 @@
 
 `artis3n.tailscale` is an Ansible collection published to Galaxy. Its one role, `artis3n.tailscale.machine` (`roles/machine/`), installs Tailscale on Linux hosts and joins them to a tailnet with `tailscale up`.
 
-## Writing Ansible
+## Conventions
 
-Follow ansible-creator's [Ansible coding guidelines](https://raw.githubusercontent.com/ansible/ansible-creator/refs/heads/main/docs/agents.md) when writing or reviewing role tasks, templates or Molecule playbooks. Where they differ from this repo's existing style, the repo wins:
-
-- **Variable names**: role variables use the `tailscale_` prefix, internal ones included (the guidelines suggest `machine_` and `__`). A few user-facing variables, such as `state`, `verbose` and `release_stability`, have no prefix.
+- **Variable names**: role variables use the `tailscale_` prefix, internal ones included; lint skips `var-naming[no-role-prefix]`, so nothing else checks this. A few user-facing variables, such as `state`, `verbose` and `release_stability`, have no prefix.
 - **Fact access**: dot notation (`ansible_facts.distribution`), not brackets.
-
-The variables in `roles/machine/defaults/main.yml` are the role's public interface: users set them in their playbooks, so renaming one or changing what its default does breaks those playbooks.
+- **Public interface**: users set the variables in `roles/machine/defaults/main.yml` in their playbooks, so renaming one or changing what its default does breaks those playbooks.
 
 ## Role invariants
 
 - **Re-authentication**: `tailscale up` reruns only when the node is offline or the state file changes. That file (`$XDG_STATE_HOME/artis3n-tailscale/state`, rendered from `tasks/templates/state.j2`) holds a SHA-256 of the final `tailscale up` arguments, plus the auth key when `auth_key_in_state` is true. Changing how `tailscale_args_string` is assembled in `tasks/install.yml` changes that hash, so every existing node re-authenticates on its first run after users upgrade. Say so in the PR when a change does this.
 - **Auth key secrecy**: every task whose arguments or output contain the auth key sets `no_log: "{{ not (insecurely_log_authkey | bool) }}"`, and error output is shown only after `replace(tailscale_authkey, 'REDACTED')`. New tasks that touch the key follow the same pattern.
-- **Distro routing**: `tasks/determine_distro_family.yml` maps `ansible_facts.distribution` to a family folder holding `tasks/<family>/install.yml` and `uninstall.yml`. The family lists live in `vars/main.yml`.
 
 ## Change checklists
 
 A change is done when every item on its list is done.
 
 - **New user-facing variable**: a default with a comment in `defaults/main.yml`; a `### <name>` section under `## Variables` in `roles/machine/README.md`; a validation task in `tasks/main.yml` when only some values are legal.
-- **New distribution**: an entry in a family list in `vars/main.yml`, or a new family branch and folder; a test image in the matrix in `.github/workflows/pull_request_target.yml`; an entry in the supported-OS lists in both `README.md` and `roles/machine/README.md`.
-- **New Molecule scenario**: `extensions/molecule/role-machine-<name>/molecule.yml` holding `scenario.name` plus only the overrides it needs (most reuse `role-machine-default`'s `prepare.yml`, `verify.yml` and `cleanup.yml`); a `test-<name>` target in `roles/machine/Makefile`; a job in `pull_request_target.yml`.
+- **New distribution**: add it to a family's match in `tasks/determine_distro_family.yml` (for the Debian, CentOS and openSUSE families, that match is a list in `vars/main.yml`), or add a new family: a branch there plus `tasks/<family>/install.yml` and `uninstall.yml`; a test image in the matrix in `.github/workflows/pull_request_target.yml`; an entry in the supported-OS lists in both `README.md` and `roles/machine/README.md`.
+- **New Molecule scenario**: `extensions/molecule/role-machine-<name>/molecule.yml` holding `scenario.name` plus only the overrides it needs (most reuse `role-machine-default`'s `prepare.yml`, `verify.yml` and `cleanup.yml`); a job in `pull_request_target.yml`.
 
 ## Verifying
 
