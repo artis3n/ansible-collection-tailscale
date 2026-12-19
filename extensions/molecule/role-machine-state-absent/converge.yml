@@ -32,8 +32,84 @@
           - "'Logged out.' not in tailscale_status.stdout"
           - "'not logged in' not in tailscale_status.stdout"
 
+- name: Uninstall Tailscale but keep its binaries
+  hosts: localhost
+  gather_facts: false
+  vars:
+    check_vars:
+      state: absent
+      tailscale_manage_binaries_skip: true
+  tasks:
+    - name: Init tailscale credentials variables
+      ansible.builtin.include_tasks: ../role-machine-default/init_tailscale_vars.yml
+
+    - name: Uninstall
+      ansible.builtin.include_tasks: ../role-machine-check-mode/tasks/run_check.yml
+      vars:
+        check_flags: []
+
+    - name: Assert the uninstall made changes
+      ansible.builtin.assert:
+        that: check_changes > 0
+
+    - name: Uninstall again
+      ansible.builtin.include_tasks: ../role-machine-check-mode/tasks/run_check.yml
+      vars:
+        check_flags: []
+
+    - name: Assert nothing was left to uninstall
+      ansible.builtin.assert:
+        that: check_changes == 0
+
+    - name: Check an uninstall
+      ansible.builtin.include_tasks: ../role-machine-check-mode/tasks/run_check.yml
+
+    - name: Assert check mode reported no changes
+      ansible.builtin.assert:
+        that: check_changes == 0
+
+- name: Reinstall and fully uninstall
+  hosts: instances
+  tasks:
+    - name: Gather Service Facts
+      ansible.builtin.service_facts:
+
+    - name: Assert tailscaled is stopped and disabled
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['tailscaled.service'].state != 'running'
+          - ansible_facts.services['tailscaled.service'].status == 'disabled'
+
+    - name: Assert the Tailscale binary was kept
+      ansible.builtin.command: tailscale version
+      changed_when: false
+
+    - name: Install Tailscale again
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+
+    # Asserts that the node is online
+    - name: Flush Handlers
+      ansible.builtin.meta: flush_handlers
+
     - name: Uninstall Tailscale again
       ansible.builtin.include_role:
         name: artis3n.tailscale.machine
       vars:
         state: absent
+
+- name: Repeat the full uninstall
+  hosts: localhost
+  gather_facts: false
+  vars:
+    check_vars:
+      state: absent
+  tasks:
+    - name: Uninstall
+      ansible.builtin.include_tasks: ../role-machine-check-mode/tasks/run_check.yml
+      vars:
+        check_flags: []
+
+    - name: Assert nothing was left to uninstall
+      ansible.builtin.assert:
+        that: check_changes == 0

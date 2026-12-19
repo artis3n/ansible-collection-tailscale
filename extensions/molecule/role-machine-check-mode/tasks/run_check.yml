@@ -1,5 +1,6 @@
 ---
 # Runs ansible-playbook itself to pass --check and read the change count
+# Set check_flags to [] for a real run
 - name: Run the role in check mode
   ansible.builtin.command:
     argv: "{{ ['ansible-playbook'] + check_flags | default(['--check', '--diff']) + check_args }}"
@@ -9,7 +10,7 @@
       - "{{ lookup('ansible.builtin.env', 'MOLECULE_INVENTORY_FILE') }}"
       - --extra-vars
       - "{{ check_vars | default({}) | to_json }}"
-      - "{{ playbook_dir }}/check.yml"
+      - "{{ playbook_dir }}/../role-machine-check-mode/check.yml"
   environment:
     ANSIBLE_STDOUT_CALLBACK: ansible.posix.json
   changed_when: false

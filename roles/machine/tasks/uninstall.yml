@@ -1,15 +1,15 @@
 ---
 - name: Uninstall | Check If Tailscale Is Connected
   check_mode: false
-  ansible.builtin.command: tailscale status
+  ansible.builtin.command: tailscale status --json
   changed_when: false
   failed_when: false
   register: tailscale_status
 
 - name: Uninstall | Determine whether Tailscale is logged in
   ansible.builtin.set_fact:
-    # 2: No such file or directory: 'tailscale', 127: tailscale: command not found
-    tailscale_is_logged_in: "{{ tailscale_status.rc not in [2, 127] and 'Logged out.' not in tailscale_status.stdout and 'not logged in' not in tailscale_status.stdout }}"
+    # A non-zero exit code means Tailscale is not installed or its daemon is not running
+    tailscale_is_logged_in: "{{ tailscale_status.rc == 0 and (tailscale_status.stdout | from_json).BackendState != 'NeedsLogin' }}"
 
 - name: Uninstall | De-register Tailscale Node
   become: true
@@ -17,11 +17,7 @@
   ansible.builtin.shell: tailscale status; tailscale logout
   register: tailscale_logout
   changed_when: tailscale_is_logged_in
-  when:
-    # [Errno 2] No such file or directory: 'tailscale'
-    - tailscale_status.rc != 2
-    # "bash: tailscale: command not found"
-    - tailscale_status.rc != 127
+  when: tailscale_status.rc == 0
 
 - name: Uninstall | Report pending logout
   ansible.builtin.debug:
@@ -50,7 +46,9 @@
     name: "{{ tailscale_service }}"
     state: stopped
     enabled: false
-  when: tailscale_service in ansible_facts.services
+  when: tailscale_service_facts.status | default('not-found') != 'not-found'
+  vars:
+    tailscale_service_facts: "{{ ansible_facts.services[tailscale_service + '.service'] | default({}) }}"
 
 - name: Uninstall | Determine distribution family
   ansible.builtin.include_tasks: determine_distro_family.yml
@@ -72,3 +70,5 @@
   ansible.builtin.file:
     path: /etc/default/tailscaled
     state: absent
+  # The service cannot start without this file
+  when: "not tailscale_manage_binaries_skip"
