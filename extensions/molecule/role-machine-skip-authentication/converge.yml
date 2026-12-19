@@ -1,6 +1,6 @@
 ---
 - name: Converge
-  hosts: all
+  hosts: instances
   tasks:
     - name: "Include artis3n.tailscale"
       ansible.builtin.include_role:

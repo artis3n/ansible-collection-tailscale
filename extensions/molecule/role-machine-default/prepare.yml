@@ -1,6 +1,6 @@
 ---
 - name: TEMP | Prepare
-  hosts: instance*
+  hosts: instances
   gather_facts: true
   tasks:
     # https://github.com/geerlingguy/docker-rockylinux9-ansible/issues/6#issuecomment-2805378491
@@ -19,13 +19,15 @@
 - name: Prepare Headscale
   hosts: localhost
   gather_facts: false
+  vars:
+    headscale_container: "headscale{{ lookup('ansible.builtin.env', 'MOLECULE_SUFFIX') }}"
   tasks:
     - name: Prepare Headscale
       when: lookup('ansible.builtin.env', 'USE_HEADSCALE', default=false) | bool
       block:
         - name: Create Headscale user
           community.docker.docker_container_exec:
-            container: headscale
+            container: "{{ headscale_container }}"
             command: headscale users create test -o json
           register: headscale_user
           # The Headscale server may still be starting up
@@ -36,7 +38,7 @@
         # `preauthkeys list` masks keys, so keep the key from `create` for converge (see init_tailscale_vars.yml)
         - name: Create preauth key
           community.docker.docker_container_exec:
-            container: headscale
+            container: "{{ headscale_container }}"
             command: "headscale preauthkeys create -u {{ (headscale_user.stdout | from_json).id }} --reusable -o json"
           register: headscale_preauthkey
           no_log: true
@@ -50,16 +52,16 @@
 
         - name: Fetch Headscale container info
           community.docker.docker_container_info:
-            name: headscale
+            name: "{{ headscale_container }}"
           register: headscale_info
 
 - name: Prepare Headscale | Point instances at Headscale
-  hosts: instance*
+  hosts: instances
   gather_facts: false
   tasks:
     - name: Set hosts override for Headscale
       when: lookup('ansible.builtin.env', 'USE_HEADSCALE', default=false) | bool
       ansible.builtin.lineinfile:
         path: /etc/hosts
-        line: "{{ hostvars['localhost'].headscale_info.container.NetworkSettings.Networks.headscale.IPAddress }}  headscale"
+        line: "{{ (hostvars['localhost'].headscale_info.container.NetworkSettings.Networks.values() | first).IPAddress }}  headscale"
         unsafe_writes: true  # Hosts file in the docker container can't be written to atomically

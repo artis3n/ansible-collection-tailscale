@@ -28,4 +28,5 @@ When making changes to Molecule configuration:
 1. **Default changes** → Modify [`.config/molecule/config.yml`](../../.config/molecule/config.yml)
 2. **Scenario-specific changes** → Modify the individual scenario's `molecule.yml`
 3. **New scenarios** → Start with a minimal `molecule.yml` (just the scenario name) and only add overrides as needed
-4. **Platform changes** → Use the `MOLECULE_DISTRO` environment variable rather than hardcoding in scenario files
+4. **Custom platforms** → Add `${MOLECULE_SUFFIX}` to every container and network name, and put test containers in the `instances` group. Playbooks target `hosts: instances`, and a play that matches no containers fails the run
+5. **Platform changes** → Use the `MOLECULE_DISTRO` environment variable rather than hardcoding in scenario files

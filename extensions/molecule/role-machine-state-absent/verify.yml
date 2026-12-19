@@ -1,6 +1,6 @@
 ---
 - name: Verify
-  hosts: instance
+  hosts: instances
   tasks:
     - name: Gather Service Facts
       ansible.builtin.service_facts:

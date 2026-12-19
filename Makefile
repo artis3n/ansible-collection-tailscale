@@ -23,6 +23,16 @@ lint:
 	#uv run ansible-lint --profile=production
 	uv run pre-commit run -a
 
+# Example: make molecule SCENARIO=role-machine-default RUN=debian
+.PHONY: molecule
+molecule:
+	uv run extensions/molecule/isolated.py test "$$SCENARIO" "$$RUN"
+
+# Remove the containers and network a run left behind
+.PHONY: molecule-destroy
+molecule-destroy:
+	uv run extensions/molecule/isolated.py destroy "$$SCENARIO" "$$RUN"
+
 .PHONY: test
 test: testd
 	cd roles/machine && make test-absent

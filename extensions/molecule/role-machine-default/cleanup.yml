@@ -1,8 +1,17 @@
 ---
 - name: Cleanup
-  hosts: instance
+  hosts: instances
+  # If cleanup fails, Molecule doesn't destroy the containers
+  ignore_unreachable: true
   tasks:
+    - name: Look for the Tailscale binary
+      ansible.builtin.command: tailscale version
+      changed_when: false
+      failed_when: false
+      register: tailscale_binary
+
     - name: De-register Tailscale node
+      when: tailscale_binary.rc | default(1) == 0
       become: true
       ansible.builtin.command: tailscale logout
       changed_when: false

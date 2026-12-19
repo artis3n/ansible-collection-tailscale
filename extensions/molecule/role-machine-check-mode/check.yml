@@ -1,7 +1,7 @@
 ---
 # Run by tasks/run_check.yml, with --check or with check_keyword set
 - name: Check
-  hosts: instance
+  hosts: instances
   check_mode: "{{ ansible_check_mode or check_keyword | default(false) }}"
   tasks:
     - name: Set custom up argument

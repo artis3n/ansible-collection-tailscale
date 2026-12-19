@@ -10,26 +10,29 @@ dependency:
 driver:
   name: docker
 
+# MOLECULE_SUFFIX is set by extensions/molecule/isolated.py
 platforms:
-  - name: instance
+  - name: instance${MOLECULE_SUFFIX}
+    groups:
+      - instances
     image: ${MOLECULE_DISTRO:-geerlingguy/docker-ubuntu2604-ansible:latest}
     command: ${MOLECULE_COMMAND:-/usr/sbin/init}
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
     docker_networks:
-      - name: headscale
+      - name: headscale${MOLECULE_SUFFIX}
     networks:
       - name: bridge
-      - name: headscale
+      - name: headscale${MOLECULE_SUFFIX}
     cgroupns_mode: host
     privileged: true
     pre_build_image: true
-  - name: headscale
+  - name: headscale${MOLECULE_SUFFIX}
     image: ${HEADSCALE_IMAGE:-ghcr.io/juanfont/headscale:stable}
     command: serve
     pre_build_image: true
     networks:
-      - name: headscale
+      - name: headscale${MOLECULE_SUFFIX}
     volumes:
       - "${MOLECULE_PROJECT_DIRECTORY}/molecule/role-machine-default/headscale.config.yaml:/etc/headscale/config.yaml"
 
@@ -42,11 +45,17 @@ provisioner:
       roles_path: ${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies/roles
       deprecation_warnings: false
       callback_result_format: yaml
+    inventory:
+      # Otherwise a play that matches no containers passes
+      host_pattern_mismatch: error
 
 verifier:
   name: ansible
 
 scenario:
+  # No cleanup step, so destroy works even if logging out fails
+  destroy_sequence:
+    - destroy
   test_sequence:
     - dependency
     - destroy
