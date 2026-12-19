@@ -3,6 +3,7 @@
   ansible.builtin.set_fact:
     tailscale_authkey: "{{ lookup('ansible.builtin.env', 'TAILSCALE_CI_KEY') }}"
   when: not (lookup('ansible.builtin.env', 'USE_HEADSCALE', default=false) | bool)
+  no_log: true
 
 # The preauth key is created and stored by role-machine-default/prepare.yml
 - name: Use headscale service
@@ -12,3 +13,4 @@
     tailscale_authkey: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') + '/headscale_authkey') }}"
     tailscale_args: "{{ combined_args }}"
   when: lookup('ansible.builtin.env', 'USE_HEADSCALE', default=false) | bool
+  no_log: true

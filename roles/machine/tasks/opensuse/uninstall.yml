@@ -5,7 +5,6 @@
     name: tailscale
     update_cache: true
     state: absent
-    key: "{{ tailscale_opensuse_key }}"
 
 - name: OpenSUSE | Remove Tumbleweed
   when: ansible_facts.distribution == "openSUSE Tumbleweed"
@@ -36,3 +35,19 @@
       community.general.zypper_repository:
         repo: "{{ tailscale_opensuse_leap_repository }}"
         state: absent
+
+# The zypper_repository module does not support check mode
+- name: OpenSUSE | Look for the Tailscale repository
+  ansible.builtin.find:
+    paths: /etc/zypp/repos.d
+    patterns: tailscale-*.repo
+  register: tailscale_zypper_repos
+  when: ansible_check_mode
+
+- name: OpenSUSE | Report pending repository change
+  ansible.builtin.debug:
+    msg: The Tailscale repository would be removed.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - tailscale_zypper_repos.matched > 0

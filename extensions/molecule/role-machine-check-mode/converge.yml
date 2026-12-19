@@ -1,0 +1,135 @@
+---
+- name: Check a host without Tailscale
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Init tailscale credentials variables
+      ansible.builtin.include_tasks: ../role-machine-default/init_tailscale_vars.yml
+
+    - name: Check an uninstall
+      ansible.builtin.include_tasks: tasks/run_check.yml
+      vars:
+        check_vars:
+          state: absent
+
+    - name: Assert there was nothing to uninstall
+      ansible.builtin.assert:
+        that: check_changes == 0
+
+    - name: Check an install
+      ansible.builtin.include_tasks: tasks/run_check.yml
+
+    - name: Assert an install was reported
+      ansible.builtin.assert:
+        that:
+          - check_changes > 0
+          - "'Tailscale is not installed' in check_run.stdout"
+          - "'`tailscale up` would run' in check_run.stdout"
+
+- name: Converge
+  hosts: instance
+  tasks:
+    - name: Look for the Tailscale binary
+      ansible.builtin.command: tailscale version
+      changed_when: false
+      failed_when: false
+      register: tailscale_binary
+
+    - name: Assert check mode installed nothing
+      ansible.builtin.assert:
+        that: tailscale_binary.rc != 0
+
+    - name: Init tailscale credentials variables
+      ansible.builtin.include_tasks: ../role-machine-default/init_tailscale_vars.yml
+
+    - name: "Include artis3n.tailscale"
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+
+- name: Check a host running Tailscale
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Check the same configuration
+      ansible.builtin.include_tasks: tasks/run_check.yml
+
+    - name: Assert no changes were reported
+      ansible.builtin.assert:
+        that: check_changes == 0
+
+    - name: Check a new up argument
+      ansible.builtin.include_tasks: tasks/run_check.yml
+      vars:
+        check_vars:
+          check_up_args: "--advertise-exit-node"
+
+    - name: Assert the new argument was reported
+      ansible.builtin.assert:
+        that:
+          - check_changes > 0
+          - "'`tailscale up` would run' in check_run.stdout"
+
+    - name: Check an uninstall
+      ansible.builtin.include_tasks: tasks/run_check.yml
+      vars:
+        check_vars:
+          state: absent
+
+    - name: Assert the uninstall was reported
+      ansible.builtin.assert:
+        that:
+          - check_changes > 0
+          - "'would be logged out' in check_run.stdout"
+
+    - name: Get Tailscale status
+      ansible.builtin.command: tailscale status --json
+      changed_when: false
+      register: tailscale_status
+      delegate_to: instance
+
+    - name: Assert Tailscale is still online
+      ansible.builtin.assert:
+        that: (tailscale_status.stdout | from_json).Self.Online
+
+    - name: Stop Tailscale
+      ansible.builtin.service:
+        name: tailscaled
+        state: stopped
+      delegate_to: instance
+
+    - name: Check a stopped service
+      ansible.builtin.include_tasks: tasks/run_check.yml
+
+    - name: Assert only the service start was reported
+      ansible.builtin.assert:
+        that:
+          - check_changes == 1
+          - "'`tailscale up` would run' not in check_run.stdout"
+
+    - name: Start Tailscale
+      ansible.builtin.service:
+        name: tailscaled
+        state: started
+      delegate_to: instance
+
+- name: Confirm check mode changed nothing
+  hosts: instance
+  gather_facts: false
+  tasks:
+    - name: Wait for Tailscale to be online
+      ansible.builtin.command: tailscale status --json
+      changed_when: false
+      register: tailscale_status
+      retries: 10
+      delay: 2
+      until: tailscale_status.rc == 0 and (tailscale_status.stdout | from_json).Self.Online
+
+    - name: Get Tailscale preferences
+      become: true
+      ansible.builtin.command: tailscale debug prefs
+      changed_when: false
+      register: tailscale_prefs
+
+    - name: Assert the new argument was not applied
+      ansible.builtin.assert:
+        that: not (tailscale_prefs.stdout | from_json).AdvertiseRoutes

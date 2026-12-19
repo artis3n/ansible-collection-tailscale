@@ -36,6 +36,7 @@ See the [CI worfklow](https://github.com/artis3n/ansible-role-tailscale/blob/mai
   - [tailscale\_up\_timeout](#tailscale_up_timeout)
   - [verbose](#verbose)
 - [Outputs](#outputs)
+- [Check mode](#check-mode)
 - [Errors during execution](#errors-during-execution)
 - [Example Playbooks](#example-playbooks)
 - [Dependencies](#dependencies)
@@ -228,6 +229,19 @@ tailscale_node_tags           (list):   The tags assigned to the Tailscale node.
 tailscale_node_services       (list):   The discovered services running on the Tailscale node.
 tailscale_node_whois          (dict):   The full output of `tailscale whois` against the Tailscale node.
 ```
+
+## Check mode
+
+This role supports `ansible-playbook --check --diff`. A host that already matches your configuration reports no changes.
+
+Some results can only be known by making the change, so check mode reports these as a single change each:
+
+- If Tailscale is not installed, the role reports that it would be installed. It does not list the package repository and dependency changes.
+- If the configuration differs from the last run or the node is offline, the role reports that `tailscale up` would run.
+
+The [output facts](#outputs) are only set in check mode when the node is online. If later tasks in your play use them, give them a default or skip those tasks when `ansible_check_mode` is true.
+
+Use the `--check` flag. Setting `check_mode: true` on the role or on a task is not supported, because Ansible does not set `ansible_check_mode` for it.
 
 ## Errors during execution
 

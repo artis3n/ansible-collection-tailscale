@@ -39,6 +39,7 @@ jobs:
           - geerlingguy/docker-opensuseleap16-ansible:latest
         scenario:
           - role-machine-default
+          - role-machine-check-mode
 
     uses: ./.github/workflows/molecule.yml
     # To override an image's init, set `command` in an include entry and pass it to molecule.yml
