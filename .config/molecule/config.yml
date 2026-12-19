@@ -2,15 +2,17 @@
 prerun: false
 
 dependency:
-  name: galaxy
-  options:
-    role-file: ${MOLECULE_PROJECT_DIRECTORY}/../requirements.yml
-    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/../requirements.yml
+  name: shell
+  # Links this checkout where Ansible looks for artis3n.tailscale
+  command: >-
+    mkdir -p "${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies/ansible_collections/artis3n" &&
+    cd "${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies/ansible_collections/artis3n" &&
+    { ln -sn ../../.. tailscale 2>/dev/null || [ -e tailscale ]; }
 
 driver:
   name: docker
 
-# MOLECULE_SUFFIX is set by extensions/molecule/isolated.py
+# MOLECULE_SUFFIX is set by `make molecule`
 platforms:
   - name: instance${MOLECULE_SUFFIX}
     groups:
@@ -40,8 +42,7 @@ provisioner:
   name: ansible
   config_options:
     defaults:
-      # Assumes project is in a directory tree: 'collections/ansible_collections/artis3n/tailscale'
-      collections_path: ${MOLECULE_PROJECT_DIRECTORY}/../../../..:${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies
+      collections_path: ${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies
       roles_path: ${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies/roles
       deprecation_warnings: false
       callback_result_format: yaml

@@ -19,19 +19,19 @@ USE_HEADSCALE=true molecule test
 Plain `molecule` commands all use the same container names and temp directory, so two at once break each other. To run scenarios side by side, from one checkout or several git worktrees, give each run a name:
 
 ```bash
-USE_HEADSCALE=true make molecule SCENARIO=role-machine-default RUN=ubuntu
-USE_HEADSCALE=true MOLECULE_DISTRO=geerlingguy/docker-debian13-ansible:latest make molecule SCENARIO=role-machine-default RUN=debian
+make molecule SCENARIO=role-machine-default RUN=a-label
+MOLECULE_DISTRO=geerlingguy/docker-debian13-ansible:latest make molecule SCENARIO=role-machine-default RUN=different-label
 ```
 
-The run name is added to the container and network names (`instance-debian`, `headscale-debian`). Each run keeps its own Ansible home in `artis3n-tailscale-molecule/<run>` under your cache directory (`~/.cache` by default), which you can delete when the run is finished. The role always comes from the checkout you run `make` in. A run name can only be used by one run at a time on a machine.
+The run name is added to the container and network names (`instance-a-label`, `headscale-different-label`). Each run also gets its own Molecule temp directory, which is deleted when the test ends. The role always comes from the checkout you run `make` in. A run name can only be used by one run at a time on a machine.
 
 Molecule removes the containers when a test ends, even if it failed. Two cases leave them behind: you interrupt the run, or it can't log out of Tailscale. Remove them with the same scenario and run name:
 
 ```bash
-make molecule-destroy SCENARIO=role-machine-default RUN=debian
+make molecule-destroy SCENARIO=role-machine-default RUN=a-label
 ```
 
-To keep the containers while you work on a scenario, call the script directly with `converge`, `verify` or `destroy`: `uv run extensions/molecule/isolated.py converge role-machine-default debian`.
+To keep the containers while you work on a scenario, use `make molecule-converge` and `make molecule-verify` with the same two values, then `make molecule-destroy` when you're done.
 
 Don't use `molecule reset` while other runs are in progress. It removes every Molecule container on the machine, not just yours.
 

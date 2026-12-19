@@ -10,7 +10,7 @@ Most Molecule configuration is defined globally in [`.config/molecule/config.yml
 - **Headscale container** - For local testing without Tailscale cloud
 - **Ansible provisioner settings** - Collection paths, roles paths, and output formatting
 - **Test sequence** - Default steps for all scenarios (dependency → destroy → syntax → create → prepare → converge → idempotence → verify → cleanup → destroy)
-- **Galaxy dependencies** - Role and collection requirements
+- **Dependency step** - Links the checkout into `.ansible-dependencies`, so Ansible finds it as `artis3n.tailscale`. Other collections come from `make install` if you ran it, otherwise from the `ansible` package
 
 ## Scenario-Specific Overrides
 
