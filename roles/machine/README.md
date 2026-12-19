@@ -28,6 +28,7 @@ See the [CI worfklow](https://github.com/artis3n/ansible-role-tailscale/blob/mai
   - [state](#state)
   - [tailscale\_tags](#tailscale_tags)
   - [tailscale\_up\_skip](#tailscale_up_skip)
+  - [tailscale\_logout\_skip](#tailscale_logout_skip)
   - [tailscale\_args](#tailscale_args)
   - [tailscale\_oauth\_ephemeral](#tailscale_oauth_ephemeral)
   - [tailscale\_oauth\_preauthorized](#tailscale_oauth_preauthorized)
@@ -92,7 +93,11 @@ This role uses `latest` by default to help ensure your software remains up-to-da
 
 Changes to [`tailscale_args`](#tailscale_args) will be applied under both `latest` and `present`; this parameter only impacts the version of Tailscale installed to the target system.
 
-If set to `absent`, this role will de-register the Tailscale node (if already authenticated) and remove or disable all Tailscale artifacts added to the system.
+If set to `absent`, this role will log the node out of your tailnet (if already authenticated), stop and disable the Tailscale service, and remove all Tailscale artifacts added to the system. If `tailscale_manage_binaries_skip` is `true`, the Tailscale package, its configuration, and `/var/lib/tailscale` are kept.
+
+Logging out requires Tailscale to be running. If it is stopped, the role fails before changing anything; see [`tailscale_logout_skip`](#tailscale_logout_skip).
+
+Unless the node is [ephemeral](https://tailscale.com/kb/1111/ephemeral-nodes), it stays listed in the Tailscale admin console until you remove it there.
 
 Note that neither `tailscale_authkey` nor `tailscale_up_skip` is required if `state` is set to `absent`.
 
@@ -112,6 +117,15 @@ Entries should not include `tag:`. For example, `tailscale_tags: ['worker']` tra
 **Default**: `false`
 
 Whether to install and configure Tailscale as a service but skip running `tailscale up`. Helpful when packaging up a Tailscale installation into a build process, such as AMI creation, when the server should not yet authenticate to your Tailscale network.
+
+### tailscale_logout_skip
+
+**Default**: `false`
+
+Whether to skip `tailscale logout` when `state` is `absent`. Use this when Tailscale is stopped and you don't want to start it, or when it can't start.
+
+> [!CAUTION]
+> Remove the device in the Tailscale admin console as well. Otherwise the node stays in your tailnet, and if you also set `tailscale_manage_binaries_skip`, starting the service reconnects it.
 
 ### tailscale_args
 

@@ -32,6 +32,57 @@
           - "'Logged out.' not in tailscale_status.stdout"
           - "'not logged in' not in tailscale_status.stdout"
 
+    - name: Stop Tailscale
+      become: true
+      ansible.builtin.service:
+        name: tailscaled
+        state: stopped
+
+    - name: Uninstall while Tailscale is stopped
+      block:
+        - name: Uninstall Tailscale
+          ansible.builtin.include_role:
+            name: artis3n.tailscale.machine
+          vars:
+            state: absent
+      rescue:
+        - name: Store the error
+          ansible.builtin.set_fact:
+            uninstall_error: "{{ ansible_failed_result.msg }}"
+
+    - name: Look for the role's state
+      ansible.builtin.stat:
+        path: "{{ ansible_facts.env.XDG_STATE_HOME | default(ansible_facts.env.HOME + '/.local/state') }}/artis3n-tailscale/state"
+      register: role_state
+
+    - name: Assert the uninstall stopped before changing anything
+      ansible.builtin.assert:
+        that:
+          - "'tailscale_logout_skip' in uninstall_error | default('')"
+          - role_state.stat.exists
+
+    - name: Uninstall without logging out
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+      vars:
+        state: absent
+        tailscale_manage_binaries_skip: true
+        tailscale_logout_skip: true
+
+    - name: Start Tailscale
+      become: true
+      ansible.builtin.service:
+        name: tailscaled
+        state: started
+
+    - name: Assert the node is still logged in
+      ansible.builtin.command: tailscale status --json
+      changed_when: false
+      register: tailscale_status
+      retries: 10
+      delay: 2
+      until: tailscale_status.rc == 0 and (tailscale_status.stdout | from_json).BackendState == 'Running'
+
 - name: Uninstall Tailscale but keep its binaries
   hosts: localhost
   gather_facts: false
@@ -59,7 +110,9 @@
 
     - name: Assert nothing was left to uninstall
       ansible.builtin.assert:
-        that: check_changes == 0
+        that:
+          - check_changes == 0
+          - "'has no record of' in check_run.stdout"
 
     - name: Check an uninstall
       ansible.builtin.include_tasks: ../role-machine-check-mode/tasks/run_check.yml
