@@ -22,6 +22,8 @@
   ansible.builtin.apt:
     name: "{{ tailscale_package }}"
     state: absent
+    # Without this, a reinstall doesn't restore /etc/default/tailscaled
+    purge: true
 
 - name: Debian | Remove Tailscale Repository
   become: true
