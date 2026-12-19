@@ -1,12 +1,7 @@
 ---
 name: Molecule Tests
-# TEMPORARY: remove run-name and pull_request before merging
-run-name: "Molecule Tests (${{ github.event_name }})"
 
 on:
-  pull_request:
-    branches:
-      - main
   # Manual approval of environment is required
   pull_request_target:
     branches:
