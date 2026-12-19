@@ -23,11 +23,17 @@
         path: "{{ tailscale_state_folder }}/artis3n-tailscale"
       register: state_dir
 
+    - name: Get tailscaled config status
+      ansible.builtin.stat:
+        path: /etc/default/tailscaled
+      register: tailscaled_config
+
     - name: Assertions
       ansible.builtin.assert:
         that:
           - tailscale_status.rc == 1
           - not state_dir.stat.exists
+          - not tailscaled_config.stat.exists
           - (ansible_facts.services['tailscaled.service'] | default({})).state | default('stopped') != 'running'
 
     - name: Get tailscale package state file status

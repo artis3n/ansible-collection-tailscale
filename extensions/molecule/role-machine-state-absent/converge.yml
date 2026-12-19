@@ -69,7 +69,28 @@
         tailscale_manage_binaries_skip: true
         tailscale_logout_skip: true
 
+    - name: Gather Service Facts
+      ansible.builtin.service_facts:
+
+    - name: Assert the role did not start Tailscale
+      ansible.builtin.assert:
+        that: ansible_facts.services['tailscaled.service'].state != 'running'
+
     - name: Start Tailscale
+      become: true
+      ansible.builtin.service:
+        name: tailscaled
+        state: started
+
+    - name: Uninstall without logging out while Tailscale is running
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+      vars:
+        state: absent
+        tailscale_manage_binaries_skip: true
+        tailscale_logout_skip: true
+
+    - name: Start Tailscale again
       become: true
       ansible.builtin.service:
         name: tailscaled
@@ -137,6 +158,21 @@
       ansible.builtin.command: tailscale version
       changed_when: false
 
+    - name: Start Tailscale
+      become: true
+      ansible.builtin.service:
+        name: tailscaled
+        state: started
+
+    - name: Get Tailscale status
+      ansible.builtin.command: tailscale status --json
+      changed_when: false
+      register: tailscale_status
+
+    - name: Assert the node was logged out
+      ansible.builtin.assert:
+        that: (tailscale_status.stdout | from_json).BackendState == 'NeedsLogin'
+
     - name: Install Tailscale again
       ansible.builtin.include_role:
         name: artis3n.tailscale.machine
@@ -164,5 +200,12 @@
         check_flags: []
 
     - name: Assert nothing was left to uninstall
+      ansible.builtin.assert:
+        that: check_changes == 0
+
+    - name: Check an uninstall
+      ansible.builtin.include_tasks: ../role-machine-check-mode/tasks/run_check.yml
+
+    - name: Assert check mode reported no changes
       ansible.builtin.assert:
         that: check_changes == 0

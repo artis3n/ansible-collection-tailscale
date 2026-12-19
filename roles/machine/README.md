@@ -27,6 +27,7 @@ See the [CI worfklow](https://github.com/artis3n/ansible-role-tailscale/blob/mai
   - [tailscale\_authkey](#tailscale_authkey)
   - [state](#state)
   - [tailscale\_tags](#tailscale_tags)
+  - [tailscale\_manage\_binaries\_skip](#tailscale_manage_binaries_skip)
   - [tailscale\_up\_skip](#tailscale_up_skip)
   - [tailscale\_logout\_skip](#tailscale_logout_skip)
   - [tailscale\_args](#tailscale_args)
@@ -93,9 +94,9 @@ This role uses `latest` by default to help ensure your software remains up-to-da
 
 Changes to [`tailscale_args`](#tailscale_args) will be applied under both `latest` and `present`; this parameter only impacts the version of Tailscale installed to the target system.
 
-If set to `absent`, this role will log the node out of your tailnet (if already authenticated), stop and disable the Tailscale service, and remove all Tailscale artifacts added to the system. If `tailscale_manage_binaries_skip` is `true`, the Tailscale package, its configuration, and `/var/lib/tailscale` are kept.
+If set to `absent`, this role will log the node out of your tailnet (if already authenticated), stop and disable the Tailscale service, and remove all Tailscale artifacts added to the system. If [`tailscale_manage_binaries_skip`](#tailscale_manage_binaries_skip) is `true`, the Tailscale package, its configuration, and `/var/lib/tailscale` are kept.
 
-Logging out requires Tailscale to be running. If it is stopped, the role fails before changing anything; see [`tailscale_logout_skip`](#tailscale_logout_skip).
+Logging out requires Tailscale to be running. If it is stopped on a node that this role set up and has not uninstalled yet, the role fails before changing anything; see [`tailscale_logout_skip`](#tailscale_logout_skip). On any other node, the role continues and prints that the node was not logged out.
 
 Unless the node is [ephemeral](https://tailscale.com/kb/1111/ephemeral-nodes), it stays listed in the Tailscale admin console until you remove it there.
 
@@ -111,6 +112,12 @@ Apply supplied tags to the Tailscale nodes configured by this role (via the `--a
 > Tags are required for OAuth clients (`tailscale_authkey` OAuth key).
 
 Entries should not include `tag:`. For example, `tailscale_tags: ['worker']` translates to `--advertise-tags=tag:worker`.
+
+### tailscale_manage_binaries_skip
+
+**Default**: `false`
+
+Whether to skip installing and uninstalling the Tailscale package. Helpful on immutable systems, where the package is part of the image.
 
 ### tailscale_up_skip
 

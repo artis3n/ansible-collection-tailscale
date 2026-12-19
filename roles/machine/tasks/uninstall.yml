@@ -21,7 +21,7 @@
     # Following https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
     tailscale_state_folder: "{{ ansible_facts.env.XDG_STATE_HOME | default(ansible_facts.env.HOME + '/.local/state') }}"
 
-# Install creates this folder, and uninstall deletes it after logging out
+# Install creates this folder and uninstall deletes it
 - name: Uninstall | Look for the role's state
   ansible.builtin.stat:
     path: "{{ tailscale_state_folder }}/artis3n-tailscale"

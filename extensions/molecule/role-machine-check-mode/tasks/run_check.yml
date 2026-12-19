@@ -1,7 +1,6 @@
 ---
-# Runs ansible-playbook itself to pass --check and read the change count
-# Set check_flags to [] for a real run
-- name: Run the role in check mode
+# Runs ansible-playbook itself to read the change count. Set check_flags to [] for a real run
+- name: Run the role
   ansible.builtin.command:
     argv: "{{ ['ansible-playbook'] + check_flags | default(['--check', '--diff']) + check_args }}"
   vars:
