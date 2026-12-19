@@ -1,15 +1,52 @@
 ---
 - name: Uninstall | Check If Tailscale Is Connected
   check_mode: false
-  ansible.builtin.command: tailscale status
+  ansible.builtin.command: tailscale status --json
   changed_when: false
   failed_when: false
   register: tailscale_status
 
 - name: Uninstall | Determine whether Tailscale is logged in
   ansible.builtin.set_fact:
-    # 2: No such file or directory: 'tailscale', 127: tailscale: command not found
-    tailscale_is_logged_in: "{{ tailscale_status.rc not in [2, 127] and 'Logged out.' not in tailscale_status.stdout and 'not logged in' not in tailscale_status.stdout }}"
+    # A non-zero exit code means Tailscale is not installed or its daemon is not running
+    tailscale_is_logged_in: "{{ tailscale_status.rc == 0 and (tailscale_status.stdout | from_json).BackendState != 'NeedsLogin' }}"
+
+# 2: No such file or directory: 'tailscale', 127: tailscale: command not found
+- name: Uninstall | Determine whether Tailscale is installed but its daemon is stopped
+  ansible.builtin.set_fact:
+    tailscale_daemon_is_stopped: "{{ tailscale_status.rc not in [0, 2, 127] }}"
+
+- name: Uninstall | Determine state folder
+  ansible.builtin.set_fact:
+    # Following https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+    tailscale_state_folder: "{{ ansible_facts.env.XDG_STATE_HOME | default(ansible_facts.env.HOME + '/.local/state') }}"
+
+# Install creates this folder and uninstall deletes it
+- name: Uninstall | Look for the role's state
+  ansible.builtin.stat:
+    path: "{{ tailscale_state_folder }}/artis3n-tailscale"
+  register: tailscale_role_state
+
+- name: Uninstall | The Tailscale daemon must be running to log out
+  ansible.builtin.fail:
+    msg: >-
+      The Tailscale daemon is not running, so this node can't be logged out of your tailnet.
+      Either start the '{{ tailscale_service }}' service and run this role again,
+      or remove the device in the Tailscale admin console and set `tailscale_logout_skip` to true.
+  when:
+    - tailscale_daemon_is_stopped
+    - tailscale_role_state.stat.exists
+    - not (tailscale_logout_skip | bool)
+
+- name: Uninstall | Report a node that may still be logged in
+  ansible.builtin.debug:
+    msg: >-
+      The Tailscale daemon is not running and this role has no record of logging this node in, so it was not logged out.
+      If the node is still in your tailnet, remove it in the Tailscale admin console.
+  when:
+    - tailscale_daemon_is_stopped
+    - not tailscale_role_state.stat.exists
+    - not (tailscale_logout_skip | bool)
 
 - name: Uninstall | De-register Tailscale Node
   become: true
@@ -18,10 +55,8 @@
   register: tailscale_logout
   changed_when: tailscale_is_logged_in
   when:
-    # [Errno 2] No such file or directory: 'tailscale'
-    - tailscale_status.rc != 2
-    # "bash: tailscale: command not found"
-    - tailscale_status.rc != 127
+    - tailscale_status.rc == 0
+    - not (tailscale_logout_skip | bool)
 
 - name: Uninstall | Report pending logout
   ansible.builtin.debug:
@@ -30,11 +65,7 @@
   when:
     - tailscale_check_mode
     - tailscale_is_logged_in
-
-- name: Uninstall | Determine state folder
-  ansible.builtin.set_fact:
-    # Following https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
-    tailscale_state_folder: "{{ ansible_facts.env.XDG_STATE_HOME | default(ansible_facts.env.HOME + '/.local/state') }}"
+    - not (tailscale_logout_skip | bool)
 
 - name: Uninstall | Delete Tailscale State
   ansible.builtin.file:
@@ -50,7 +81,9 @@
     name: "{{ tailscale_service }}"
     state: stopped
     enabled: false
-  when: tailscale_service in ansible_facts.services
+  when: tailscale_service_facts.status | default('not-found') != 'not-found'
+  vars:
+    tailscale_service_facts: "{{ ansible_facts.services[tailscale_service + '.service'] | default({}) }}"
 
 - name: Uninstall | Determine distribution family
   ansible.builtin.include_tasks: determine_distro_family.yml
@@ -72,3 +105,5 @@
   ansible.builtin.file:
     path: /etc/default/tailscaled
     state: absent
+  # The service cannot start without this file
+  when: "not tailscale_manage_binaries_skip"

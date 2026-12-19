@@ -1,5 +1,5 @@
 ---
-# Run by tasks/run_check.yml, with --check or with check_keyword set
+# Run by tasks/run_check.yml. --check or check_keyword turns on check mode
 - name: Check
   hosts: instances
   check_mode: "{{ ansible_check_mode or check_keyword | default(false) }}"
