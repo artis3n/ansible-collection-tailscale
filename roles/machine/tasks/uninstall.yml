@@ -12,9 +12,9 @@
     tailscale_is_logged_in: "{{ tailscale_status.rc == 0 and (tailscale_status.stdout | from_json).BackendState != 'NeedsLogin' }}"
 
 # 2: No such file or directory: 'tailscale', 127: tailscale: command not found
-- name: Uninstall | Determine whether Tailscale is installed but stopped
+- name: Uninstall | Determine whether Tailscale is installed but its daemon is stopped
   ansible.builtin.set_fact:
-    tailscale_is_stopped: "{{ tailscale_status.rc not in [0, 2, 127] }}"
+    tailscale_daemon_is_stopped: "{{ tailscale_status.rc not in [0, 2, 127] }}"
 
 - name: Uninstall | Determine state folder
   ansible.builtin.set_fact:
@@ -34,7 +34,7 @@
       Either start the '{{ tailscale_service }}' service and run this role again,
       or remove the device in the Tailscale admin console and set `tailscale_logout_skip` to true.
   when:
-    - tailscale_is_stopped
+    - tailscale_daemon_is_stopped
     - tailscale_role_state.stat.exists
     - not (tailscale_logout_skip | bool)
 
@@ -44,7 +44,7 @@
       Tailscale is stopped and this role has no record of logging this node in, so it was not logged out.
       If the node is still in your tailnet, remove it in the Tailscale admin console.
   when:
-    - tailscale_is_stopped
+    - tailscale_daemon_is_stopped
     - not tailscale_role_state.stat.exists
     - not (tailscale_logout_skip | bool)
 
