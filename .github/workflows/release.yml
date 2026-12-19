@@ -16,6 +16,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Galaxy gets the version in galaxy.yml, not the tag's
+      - name: Check that galaxy.yml matches the release tag
+        run: |
+          if ! grep -qxF "version: ${GITHUB_REF_NAME#v}" galaxy.yml; then
+            echo "::error file=galaxy.yml::The release is $GITHUB_REF_NAME, but galaxy.yml has $(grep '^version:' galaxy.yml)"
+            exit 1
+          fi
+
       - name: Publish to Ansible Galaxy
         uses: artis3n/ansible_galaxy_collection@v3
         with:
