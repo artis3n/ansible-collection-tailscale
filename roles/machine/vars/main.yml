@@ -60,7 +60,7 @@ tailscale_dnf_repos:
   Fedora: https://pkgs.tailscale.com/{{ release_stability | lower }}/fedora/tailscale.repo
 
 tailscale_opensuse_leap_key: https://pkgs.tailscale.com/{{ release_stability | lower }}/opensuse/leap/{{ ansible_facts.distribution_version }}/repo.gpg
-tailscale_opensuse_leap_repository: https://pkgs.tailscale.com/stable/opensuse/leap/{{ ansible_facts.distribution_version }}/tailscale.repo
+tailscale_opensuse_leap_repository: https://pkgs.tailscale.com/{{ release_stability | lower }}/opensuse/leap/{{ ansible_facts.distribution_version }}/tailscale.repo
 tailscale_opensuse_tumbleweed_key: https://pkgs.tailscale.com/{{ release_stability | lower }}/opensuse/tumbleweed/repo.gpg
 tailscale_opensuse_tumbleweed_repository: https://pkgs.tailscale.com/{{ release_stability | lower }}/opensuse/tumbleweed/tailscale.repo
 
