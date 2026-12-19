@@ -38,7 +38,7 @@ molecule:
 	@$(molecule_run); \
 	mkdir -p "$$HOME/.ansible/tmp"; \
 	mkdir "$$MOLECULE_EPHEMERAL_DIRECTORY" 2>/dev/null || \
-	  { echo "RUN=$$RUN is in use. Choose another label, or run make molecule-destroy to remove it." >&2; exit 1; }; \
+	  { echo "RUN=$$RUN is in use. Choose another label." >&2; exit 1; }; \
 	trap 'rm -rf "$$MOLECULE_EPHEMERAL_DIRECTORY"' EXIT INT TERM; \
 	uv run molecule test --scenario-name "$$SCENARIO"
 

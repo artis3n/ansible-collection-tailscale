@@ -3,11 +3,11 @@ prerun: false
 
 dependency:
   name: shell
-  # Links this checkout where Ansible looks for artis3n.tailscale
+  # Links this checkout where Ansible looks for artis3n.tailscale. Fails if another copy is there
   command: >-
     mkdir -p "${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies/ansible_collections/artis3n" &&
     cd "${MOLECULE_PROJECT_DIRECTORY}/../.ansible-dependencies/ansible_collections/artis3n" &&
-    { ln -sn ../../.. tailscale 2>/dev/null || [ -e tailscale ]; }
+    { ln -sn ../../.. tailscale 2>/dev/null || [ tailscale -ef ../../.. ]; }
 
 driver:
   name: docker
