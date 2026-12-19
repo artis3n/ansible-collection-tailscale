@@ -35,6 +35,7 @@ jobs:
         scenario:
           - role-machine-default
           - role-machine-check-mode
+          - role-machine-reinstall
 
     uses: ./.github/workflows/molecule.yml
     # To override an image's init, set `command` in an include entry and pass it to molecule.yml
@@ -89,16 +90,6 @@ jobs:
     uses: ./.github/workflows/molecule.yml
     with:
       scenario: 'role-machine-strategy-free'
-    secrets:
-      tailscale_key: ${{ secrets.TAILSCALE_CI_KEY }}
-
-  molecule-reinstall:
-    name: "Run Molecule Scenario: role-machine-reinstall"
-    uses: ./.github/workflows/molecule.yml
-    with:
-      # Needs a RHEL-like image: this scenario tests the dnf reinstall path
-      image: "geerlingguy/docker-rockylinux10-ansible:latest"
-      scenario: "role-machine-reinstall"
     secrets:
       tailscale_key: ${{ secrets.TAILSCALE_CI_KEY }}
 
