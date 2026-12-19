@@ -33,7 +33,7 @@
 - name: OpenSUSE | Look for the Tailscale repository
   ansible.builtin.find:
     paths: /etc/zypp/repos.d
-    patterns: tailscale-*.repo
+    patterns: "{{ tailscale_opensuse_repository_file }}"
   register: tailscale_zypper_repos
   when: tailscale_check_mode
 
