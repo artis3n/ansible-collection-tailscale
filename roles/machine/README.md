@@ -96,7 +96,7 @@ Changes to [`tailscale_args`](#tailscale_args) will be applied under both `lates
 
 If set to `absent`, this role will log the node out of your tailnet (if already authenticated), stop and disable the Tailscale service, and remove all Tailscale artifacts added to the system. If [`tailscale_manage_binaries_skip`](#tailscale_manage_binaries_skip) is `true`, the Tailscale package, its configuration, and `/var/lib/tailscale` are kept.
 
-Logging out requires Tailscale to be running. If it is stopped on a node that this role set up and has not uninstalled yet, the role fails before changing anything; see [`tailscale_logout_skip`](#tailscale_logout_skip). On any other node, the role continues and prints that the node was not logged out.
+Logging out requires the Tailscale daemon to be running. If it is not running on a node that this role set up and has not uninstalled yet, the role fails before changing anything; see [`tailscale_logout_skip`](#tailscale_logout_skip). On any other node, the role continues and prints that the node was not logged out.
 
 Unless the node is [ephemeral](https://tailscale.com/kb/1111/ephemeral-nodes), it stays listed in the Tailscale admin console until you remove it there.
 
@@ -129,7 +129,7 @@ Whether to install and configure Tailscale as a service but skip running `tailsc
 
 **Default**: `false`
 
-Whether to skip `tailscale logout` when `state` is `absent`. Use this when Tailscale is stopped and you don't want to start it, or when it can't start.
+Whether to skip `tailscale logout` when `state` is `absent`. Use this when the Tailscale daemon is not running and you don't want to start it, or when it can't start.
 
 > [!CAUTION]
 > Remove the device in the Tailscale admin console as well. Otherwise the node stays in your tailnet, and if you also set `tailscale_manage_binaries_skip`, starting the service reconnects it.

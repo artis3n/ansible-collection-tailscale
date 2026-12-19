@@ -27,10 +27,10 @@
     path: "{{ tailscale_state_folder }}/artis3n-tailscale"
   register: tailscale_role_state
 
-- name: Uninstall | Tailscale must be running to log out
+- name: Uninstall | The Tailscale daemon must be running to log out
   ansible.builtin.fail:
     msg: >-
-      Tailscale is stopped, so this node can't be logged out of your tailnet.
+      The Tailscale daemon is not running, so this node can't be logged out of your tailnet.
       Either start the '{{ tailscale_service }}' service and run this role again,
       or remove the device in the Tailscale admin console and set `tailscale_logout_skip` to true.
   when:
@@ -41,7 +41,7 @@
 - name: Uninstall | Report a node that may still be logged in
   ansible.builtin.debug:
     msg: >-
-      Tailscale is stopped and this role has no record of logging this node in, so it was not logged out.
+      The Tailscale daemon is not running and this role has no record of logging this node in, so it was not logged out.
       If the node is still in your tailnet, remove it in the Tailscale admin console.
   when:
     - tailscale_daemon_is_stopped
