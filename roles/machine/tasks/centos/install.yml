@@ -13,6 +13,7 @@
 
 - name: CentOS | Check if Tailscale Repo is already enabled
   become: true
+  check_mode: false
   changed_when: false
   ansible.builtin.command: "dnf repolist enabled"
   register: tailscale_repolist_enabled
@@ -24,6 +25,15 @@
     - tailscale_repo_state.stat.exists
   ansible.builtin.command: "dnf config-manager --set-enabled tailscale*"
   register: add_tailscale_repo
+
+- name: CentOS | Report disabled Tailscale Repo
+  ansible.builtin.debug:
+    msg: The Tailscale repository would be enabled.
+  changed_when: true
+  when:
+    - tailscale_check_mode
+    - "'tailscale' not in tailscale_repolist_enabled.stdout"
+    - tailscale_repo_state.stat.exists
 
 - name: CentOS | Add Tailscale Repo
   become: true

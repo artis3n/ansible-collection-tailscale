@@ -1,5 +1,6 @@
 ---
 - name: Facts | Get IPv4 address
+  check_mode: false
   ansible.builtin.command:
     cmd: tailscale ip --4
   register: tailscale_ipv4_cmd
@@ -10,6 +11,7 @@
     - tailscale_ipv4_cmd.stderr != "no Tailscale IPv4 address"
 
 - name: Facts | Get IPv6 address
+  check_mode: false
   ansible.builtin.command:
     cmd: tailscale ip --6
   register: tailscale_ipv6_cmd
@@ -25,6 +27,7 @@
     tailscale_node_ipv6: "{{ tailscale_ipv6_cmd.stdout }}"
 
 - name: Facts | Get Tailscale host facts
+  check_mode: false
   ansible.builtin.command:
     cmd: tailscale whois --json {{ tailscale_node_ipv4 | default(tailscale_node_ipv6) }}
   register: tailscale_whois_cmd

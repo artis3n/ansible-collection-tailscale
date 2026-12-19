@@ -3,5 +3,6 @@
   become: true
   community.general.pacman:
     name: '{{ tailscale_package }}'
-    update_cache: true
+    # Always reports a change in check mode
+    update_cache: "{{ not tailscale_check_mode }}"
     state: '{{ state }}'

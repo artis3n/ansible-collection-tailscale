@@ -1,6 +1,7 @@
 ---
 - name: Fetch Tailscale status
   listen: Confirm Tailscale is Connected
+  check_mode: false
   ansible.builtin.command: tailscale status --json
   changed_when: false
   register: tailscale_status

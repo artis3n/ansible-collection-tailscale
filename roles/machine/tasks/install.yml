@@ -3,9 +3,33 @@
   ansible.builtin.include_tasks: determine_distro_family.yml
   when: "not tailscale_manage_binaries_skip"
 
+- name: Install | Look for the Tailscale binary
+  check_mode: false
+  ansible.builtin.command: tailscale version
+  changed_when: false
+  failed_when: false
+  register: tailscale_version_cmd
+  when: tailscale_check_mode
+
+# Always false outside check mode
+- name: Install | Determine whether check mode left Tailscale uninstalled
+  ansible.builtin.set_fact:
+    tailscale_install_pending: "{{ tailscale_check_mode and tailscale_version_cmd.rc != 0 }}"
+
+- name: Install | Report pending installation
+  ansible.builtin.debug:
+    msg: >-
+      Tailscale is not installed.
+      {{ "This role would not install it, because 'tailscale_manage_binaries_skip' is set."
+      if tailscale_manage_binaries_skip else "It would be installed and its service started." }}
+  changed_when: not tailscale_manage_binaries_skip
+  when: tailscale_install_pending
+
 - name: Install | Tailscale binaries
   ansible.builtin.include_tasks: "{{ tailscale_distro_family }}/install.yml"
-  when: "not tailscale_manage_binaries_skip"
+  when:
+    - not tailscale_manage_binaries_skip
+    - not tailscale_install_pending
 
 - name: Install | Remove legacy state folder
   ansible.builtin.file:
@@ -42,11 +66,23 @@
     name: "{{ tailscale_service }}"
     state: started
     enabled: true
+  register: tailscale_service_start
+  when: not tailscale_install_pending
 
 - name: Install | Fetch Tailscale status
+  check_mode: false
   ansible.builtin.command: tailscale status --json
   changed_when: false
+  # Check mode doesn't start a stopped service, so there is no status to fetch
+  failed_when:
+    - tailscale_status.rc != 0
+    - not (tailscale_check_mode and tailscale_service_start is changed)
   register: tailscale_status
+  when: not tailscale_install_pending
+
+- name: Install | Determine whether Tailscale reported a status
+  ansible.builtin.set_fact:
+    tailscale_has_status: "{{ not tailscale_install_pending and tailscale_status.rc == 0 }}"
 
 - name: Install | Parse status JSON
   vars:
@@ -54,11 +90,14 @@
   ansible.builtin.set_fact:
     tailscale_is_online: "{{ tailscale_status_parsed.Self.Online }}"
     tailscale_version: "{{ tailscale_status_parsed.Version }}"
+  when: tailscale_has_status
 
 - name: Install | Tailscale version and online status
   ansible.builtin.debug:
     msg: "Ver: {{ tailscale_version }} Online: {{ tailscale_is_online }}"
-  when: verbose
+  when:
+    - verbose
+    - tailscale_has_status
 
 - name: Install | Prepend 'tag:' to each item in the list
   ansible.builtin.set_fact:
@@ -116,6 +155,10 @@
     mode: '0644'
   register: state_file
 
+- name: Install | Determine whether to run "tailscale up"
+  ansible.builtin.set_fact:
+    tailscale_up_needed: "{{ not tailscale_up_skip and (tailscale_install_pending or state_file is changed or (tailscale_has_status and not tailscale_is_online)) }}"
+
 - name: Install | Bring Tailscale Up
   become: true
   ansible.builtin.command: "tailscale up {{ tailscale_args_string | trim }} --authkey={{ tailscale_authkey_string | trim }}"
@@ -126,11 +169,19 @@
   # If a failure occurred due to state changes, we still want to log a redacted version of the error if "no_log" is true
   ignore_errors: true
   when:
-    - not tailscale_up_skip
-    - state_file is changed or not tailscale_is_online
+    - not tailscale_check_mode
+    - tailscale_up_needed
   notify: Confirm Tailscale is Connected
   async: "{{ (tailscale_up_timeout | trim | int) + 10 }}"
   poll: 5
+
+- name: Install | Report pending "tailscale up"
+  ansible.builtin.debug:
+    msg: "`tailscale up` would run."
+  changed_when: true
+  when:
+    - tailscale_check_mode
+    - tailscale_up_needed
 
 - name: Install | Report non-sensitive stdout from "tailscale up"  # noqa: no-handler
   ansible.builtin.debug:
@@ -162,3 +213,4 @@
   ansible.builtin.include_tasks: facts.yml
   when:
     - not tailscale_up_skip
+    - not tailscale_check_mode or (tailscale_has_status and tailscale_is_online)

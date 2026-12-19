@@ -1,0 +1,32 @@
+---
+# Runs ansible-playbook itself to pass --check and read the change count
+- name: Run the role in check mode
+  ansible.builtin.command:
+    argv: "{{ ['ansible-playbook'] + check_flags | default(['--check', '--diff']) + check_args }}"
+  vars:
+    check_args:
+      - --inventory
+      - "{{ lookup('ansible.builtin.env', 'MOLECULE_INVENTORY_FILE') }}"
+      - --extra-vars
+      - "{{ check_vars | default({}) | to_json }}"
+      - "{{ playbook_dir }}/check.yml"
+  environment:
+    ANSIBLE_STDOUT_CALLBACK: ansible.posix.json
+  changed_when: false
+  failed_when: false
+  register: check_run
+
+- name: Assert the auth key was not printed
+  ansible.builtin.assert:
+    that:
+      - tailscale_authkey not in check_run.stdout
+      - tailscale_authkey not in check_run.stderr
+
+- name: Assert the run passed
+  ansible.builtin.assert:
+    that: check_run.rc == 0
+    fail_msg: "{{ check_run.stdout }}{{ check_run.stderr }}"
+
+- name: Count reported changes
+  ansible.builtin.set_fact:
+    check_changes: "{{ (check_run.stdout | from_json).stats.instance.changed }}"

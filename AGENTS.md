@@ -6,6 +6,7 @@
 
 - **Variable names**: role variables use the `tailscale_` prefix, internal ones included; lint skips `var-naming[no-role-prefix]`, so nothing else checks this. A few user-facing variables, such as `state`, `verbose` and `release_stability`, have no prefix.
 - **Fact access**: dot notation (`ansible_facts.distribution`), not brackets.
+- **Check mode**: every role must work under `ansible-playbook --check --diff` and under `check_mode: true`, and report no changes on a host that is already configured. Conditions use `tailscale_check_mode`, which `tasks/main.yml` sets, because `ansible_check_mode` is only true for `--check`. Tasks that run read-only commands set `check_mode: false`. Tasks that need a result check mode can't produce are skipped, and a `changed` debug task reports what would happen.
 - **Public interface**: users set the variables in `roles/machine/defaults/main.yml` in their playbooks, so renaming one or changing what its default does breaks those playbooks.
 
 ## Role invariants
@@ -29,7 +30,7 @@ A change is done when every item on its list is done.
   - **Docker** that can run privileged systemd containers. In a Claude cloud session, start it yourself (`dockerd > /tmp/dockerd.log 2>&1 &`), since setup scripts can't leave it running.
   - **A tailnet**: either `TAILSCALE_CI_KEY`, an ephemeral auth key (the `role-machine-oauth` scenario reads `TAILSCALE_OAUTH_CLIENT_SECRET` instead), or `USE_HEADSCALE=true`, which joins a local Headscale container and needs no key. The Headscale image comes from ghcr.io (`HEADSCALE_IMAGE` overrides it). Headscale's CLI changes between releases, so when this path breaks, look at the Headscale steps in `role-machine-default/prepare.yml` first.
 - **Test container network**: test containers get the network they would have in CI or on a real host, so results reflect production: direct connections, no proxy settings. The one addition is a CA certificate for networks that re-sign TLS, as Claude cloud sessions do: set `MOLECULE_EXTRA_CA_CERT` to that CA's file (this repo's cloud environment sets it) and `role-machine-default/prepare_extra_ca.yml` adds it to each test container's trust store.
-- **When Molecule can't run**: when a test container still can't reach a package mirror or Tailscale, say so in your report and leave the end-to-end check to CI. On `pull_request_target`, once a maintainer approves the `E2E` environment, CI runs the default scenario on every distro image and most other scenarios on one image each. Three scenarios run against Headscale on `pull_request`, with no approval, using the PR's own copy of the workflow.
+- **When Molecule can't run**: when a test container still can't reach a package mirror or Tailscale, say so in your report and leave the end-to-end check to CI. On `pull_request_target`, once a maintainer approves the `E2E` environment, CI runs the default and check-mode scenarios on every distro image and most other scenarios on one image each. Four scenarios run against Headscale on `pull_request`, with no approval, using the PR's own copy of the workflow.
 
 ## Agent skills
 

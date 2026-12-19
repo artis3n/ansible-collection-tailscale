@@ -52,6 +52,7 @@ jobs:
       matrix:
         scenario:
           - role-machine-default
+          - role-machine-check-mode
           - role-machine-state-absent
           - role-machine-strategy-free
 

@@ -94,6 +94,16 @@
   ansible.builtin.debug:
     msg: "{{ ansible_facts.distribution }} {{ ansible_facts.distribution_major_version }} ({{ ansible_facts.distribution_release }})"
 
+# Unlike ansible_check_mode, this also covers `check_mode: true`
+- name: Probe for check mode
+  ansible.builtin.command: echo ran
+  changed_when: false
+  register: tailscale_check_mode_cmd
+
+- name: Determine whether check mode is on
+  ansible.builtin.set_fact:
+    tailscale_check_mode: "{{ tailscale_check_mode_cmd.stdout | default('') != 'ran' }}"
+
 - name: Install Tailscale
   when: state == "present" or state == "latest"
   ansible.builtin.include_tasks: install.yml

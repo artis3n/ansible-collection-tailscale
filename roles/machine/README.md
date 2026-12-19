@@ -36,6 +36,7 @@ See the [CI worfklow](https://github.com/artis3n/ansible-role-tailscale/blob/mai
   - [tailscale\_up\_timeout](#tailscale_up_timeout)
   - [verbose](#verbose)
 - [Outputs](#outputs)
+- [Check mode](#check-mode)
 - [Errors during execution](#errors-during-execution)
 - [Example Playbooks](#example-playbooks)
 - [Dependencies](#dependencies)
@@ -227,6 +228,27 @@ tailscale_node_created_at     (string): The ISO-8601 timestamp the Tailscale nod
 tailscale_node_tags           (list):   The tags assigned to the Tailscale node.
 tailscale_node_services       (list):   The discovered services running on the Tailscale node.
 tailscale_node_whois          (dict):   The full output of `tailscale whois` against the Tailscale node.
+```
+
+## Check mode
+
+This role supports check mode, through either `ansible-playbook --check --diff` or `check_mode: true`. A host that already matches your configuration reports no changes.
+
+Some results can only be known by making the change, so check mode reports these as a single change each:
+
+- If Tailscale is not installed, the role reports that it would be installed. It does not list the package repository and dependency changes.
+- If the configuration differs from the last run or the node is offline, the role reports that `tailscale up` would run.
+
+The [output facts](#outputs) are only set in check mode when the node is online. If later tasks in your play use them, give them a default value.
+
+With `include_role`, `check_mode` has to go under `apply`:
+
+```yaml
+- name: Check Tailscale
+  ansible.builtin.include_role:
+    name: artis3n.tailscale.machine
+    apply:
+      check_mode: true
 ```
 
 ## Errors during execution

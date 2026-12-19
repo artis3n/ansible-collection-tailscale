@@ -63,5 +63,9 @@ tailscale_opensuse_leap_key: https://pkgs.tailscale.com/{{ release_stability | l
 tailscale_opensuse_leap_repository: https://pkgs.tailscale.com/{{ release_stability | lower }}/opensuse/leap/{{ ansible_facts.distribution_version }}/tailscale.repo
 tailscale_opensuse_tumbleweed_key: https://pkgs.tailscale.com/{{ release_stability | lower }}/opensuse/tumbleweed/repo.gpg
 tailscale_opensuse_tumbleweed_repository: https://pkgs.tailscale.com/{{ release_stability | lower }}/opensuse/tumbleweed/tailscale.repo
+# Zypper names the repo file after the channel in the repo URL
+tailscale_opensuse_repository_file: >-
+  tailscale-{{ (tailscale_opensuse_leap_repository if ansible_facts.distribution == "openSUSE Leap"
+  else tailscale_opensuse_tumbleweed_repository).split("/")[3] }}.repo
 
 tailscale_original_distribution_major_version: "{{ ansible_facts.distribution_major_version }}"
