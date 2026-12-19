@@ -15,7 +15,7 @@
     name: "{{ tailscale_apt_dependencies }}"
     cache_valid_time: 3600
     state: present
-  when: not ansible_check_mode or tailscale_apt_repo.stat.exists
+  when: not tailscale_check_mode or tailscale_apt_repo.stat.exists
 
 - name: Debian | Remove Tailscale
   become: true
@@ -36,4 +36,4 @@
       - main
     signed_by: "{{ tailscale_apt_signkey }}"
     state: absent
-  when: not ansible_check_mode or tailscale_apt_repo.stat.exists
+  when: not tailscale_check_mode or tailscale_apt_repo.stat.exists

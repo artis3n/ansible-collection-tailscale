@@ -9,12 +9,12 @@
   changed_when: false
   failed_when: false
   register: tailscale_version_cmd
-  when: ansible_check_mode
+  when: tailscale_check_mode
 
 # Always false outside check mode
 - name: Install | Determine whether check mode left Tailscale uninstalled
   ansible.builtin.set_fact:
-    tailscale_install_pending: "{{ ansible_check_mode and tailscale_version_cmd.rc != 0 }}"
+    tailscale_install_pending: "{{ tailscale_check_mode and tailscale_version_cmd.rc != 0 }}"
 
 - name: Install | Report pending installation
   ansible.builtin.debug:
@@ -76,7 +76,7 @@
   # Check mode doesn't start a stopped service, so there is no status to fetch
   failed_when:
     - tailscale_status.rc != 0
-    - not (ansible_check_mode and tailscale_service_start is changed)
+    - not (tailscale_check_mode and tailscale_service_start is changed)
   register: tailscale_status
   when: not tailscale_install_pending
 
@@ -169,7 +169,7 @@
   # If a failure occurred due to state changes, we still want to log a redacted version of the error if "no_log" is true
   ignore_errors: true
   when:
-    - not ansible_check_mode
+    - not tailscale_check_mode
     - tailscale_up_needed
   notify: Confirm Tailscale is Connected
   async: "{{ (tailscale_up_timeout | trim | int) + 10 }}"
@@ -180,7 +180,7 @@
     msg: "`tailscale up` would run."
   changed_when: true
   when:
-    - ansible_check_mode
+    - tailscale_check_mode
     - tailscale_up_needed
 
 - name: Install | Report non-sensitive stdout from "tailscale up"  # noqa: no-handler
@@ -213,4 +213,4 @@
   ansible.builtin.include_tasks: facts.yml
   when:
     - not tailscale_up_skip
-    - not ansible_check_mode or (tailscale_has_status and tailscale_is_online)
+    - not tailscale_check_mode or (tailscale_has_status and tailscale_is_online)

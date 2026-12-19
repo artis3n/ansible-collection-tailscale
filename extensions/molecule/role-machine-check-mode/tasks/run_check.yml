@@ -1,11 +1,10 @@
 ---
-# Only the --check flag sets ansible_check_mode, so this needs its own ansible-playbook run
+# Runs ansible-playbook itself to pass --check and read the change count
 - name: Run the role in check mode
   ansible.builtin.command:
-    argv:
-      - ansible-playbook
-      - --check
-      - --diff
+    argv: "{{ ['ansible-playbook'] + check_flags | default(['--check', '--diff']) + check_args }}"
+  vars:
+    check_args:
       - --inventory
       - "{{ lookup('ansible.builtin.env', 'MOLECULE_INVENTORY_FILE') }}"
       - --extra-vars

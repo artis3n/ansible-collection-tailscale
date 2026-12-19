@@ -6,7 +6,7 @@
 
 - **Variable names**: role variables use the `tailscale_` prefix, internal ones included; lint skips `var-naming[no-role-prefix]`, so nothing else checks this. A few user-facing variables, such as `state`, `verbose` and `release_stability`, have no prefix.
 - **Fact access**: dot notation (`ansible_facts.distribution`), not brackets.
-- **Check mode**: every role must work under `ansible-playbook --check --diff` and report no changes on a host that is already configured. Tasks that run read-only commands set `check_mode: false`. Tasks that need a result check mode can't produce are skipped, and a `changed` debug task reports what would happen.
+- **Check mode**: every role must work under `ansible-playbook --check --diff` and under `check_mode: true`, and report no changes on a host that is already configured. Conditions use `tailscale_check_mode`, which `tasks/main.yml` sets, because `ansible_check_mode` is only true for `--check`. Tasks that run read-only commands set `check_mode: false`. Tasks that need a result check mode can't produce are skipped, and a `changed` debug task reports what would happen.
 - **Public interface**: users set the variables in `roles/machine/defaults/main.yml` in their playbooks, so renaming one or changing what its default does breaks those playbooks.
 
 ## Role invariants

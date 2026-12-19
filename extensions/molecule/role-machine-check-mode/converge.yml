@@ -26,6 +26,20 @@
           - "'Tailscale is not installed' in check_run.stdout"
           - "'`tailscale up` would run' in check_run.stdout"
 
+    - name: Check an install using the check_mode keyword
+      ansible.builtin.include_tasks: tasks/run_check.yml
+      vars:
+        check_flags: []
+        check_vars:
+          check_keyword: true
+
+    - name: Assert the keyword reported an install
+      ansible.builtin.assert:
+        that:
+          - check_changes > 0
+          - "'Tailscale is not installed' in check_run.stdout"
+          - "'`tailscale up` would run' in check_run.stdout"
+
 - name: Converge
   hosts: instance
   tasks:
@@ -56,6 +70,18 @@
     - name: Assert no changes were reported
       ansible.builtin.assert:
         that: check_changes == 0
+
+    - name: Check the same configuration using the check_mode keyword
+      ansible.builtin.include_tasks: tasks/run_check.yml
+      vars:
+        check_flags: []
+        check_vars:
+          check_keyword: true
+
+    - name: Assert the keyword reported no changes
+      ansible.builtin.assert:
+        that:
+          - check_changes == 0
 
     - name: Check a new up argument
       ansible.builtin.include_tasks: tasks/run_check.yml

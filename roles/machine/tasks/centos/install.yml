@@ -31,7 +31,7 @@
     msg: The Tailscale repository would be enabled.
   changed_when: true
   when:
-    - ansible_check_mode
+    - tailscale_check_mode
     - "'tailscale' not in tailscale_repolist_enabled.stdout"
     - tailscale_repo_state.stat.exists
 

@@ -8,6 +8,7 @@
 
 - name: Uninstall | Determine whether Tailscale is logged in
   ansible.builtin.set_fact:
+    # 2: No such file or directory: 'tailscale', 127: tailscale: command not found
     tailscale_is_logged_in: "{{ tailscale_status.rc not in [2, 127] and 'Logged out.' not in tailscale_status.stdout and 'not logged in' not in tailscale_status.stdout }}"
 
 - name: Uninstall | De-register Tailscale Node
@@ -27,7 +28,7 @@
     msg: This node would be logged out of Tailscale.
   changed_when: true
   when:
-    - ansible_check_mode
+    - tailscale_check_mode
     - tailscale_is_logged_in
 
 - name: Uninstall | Determine state folder

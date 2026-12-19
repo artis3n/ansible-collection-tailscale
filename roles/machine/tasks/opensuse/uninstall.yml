@@ -42,12 +42,12 @@
     paths: /etc/zypp/repos.d
     patterns: tailscale-*.repo
   register: tailscale_zypper_repos
-  when: ansible_check_mode
+  when: tailscale_check_mode
 
 - name: OpenSUSE | Report pending repository change
   ansible.builtin.debug:
     msg: The Tailscale repository would be removed.
   changed_when: true
   when:
-    - ansible_check_mode
+    - tailscale_check_mode
     - tailscale_zypper_repos.matched > 0

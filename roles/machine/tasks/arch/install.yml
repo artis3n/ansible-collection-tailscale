@@ -4,5 +4,5 @@
   community.general.pacman:
     name: '{{ tailscale_package }}'
     # Always reports a change in check mode
-    update_cache: "{{ not ansible_check_mode }}"
+    update_cache: "{{ not tailscale_check_mode }}"
     state: '{{ state }}'
