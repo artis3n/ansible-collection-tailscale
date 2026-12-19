@@ -1,6 +1,6 @@
 ---
 - name: Verify
-  hosts: all
+  hosts: instances
   tasks:
     - name: Get Tailscale status
       become: true

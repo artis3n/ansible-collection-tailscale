@@ -3,7 +3,7 @@
 # (such as Claude cloud sessions). Set MOLECULE_EXTRA_CA_CERT to the CA file on the controller.
 # CI and local runs leave it unset, and this play changes nothing.
 - name: Prepare | Trust extra CA certificate
-  hosts: instance*
+  hosts: instances
   gather_facts: false
   vars:
     molecule_extra_ca_cert: "{{ lookup('ansible.builtin.env', 'MOLECULE_EXTRA_CA_CERT') }}"

@@ -14,6 +14,29 @@ For example:
 USE_HEADSCALE=true molecule test
 ```
 
+## Running several tests at once
+
+Plain `molecule` commands all use the same container names and temp directory, so two at once break each other. To run scenarios side by side, from one checkout or several git worktrees, give each run a name:
+
+```bash
+make molecule SCENARIO=role-machine-default RUN=a-label
+MOLECULE_DISTRO=geerlingguy/docker-debian13-ansible:latest make molecule SCENARIO=role-machine-default RUN=different-label
+```
+
+The run name is added to the container and network names (`instance-a-label`, `headscale-different-label`). Each run also gets its own Molecule temp directory, which is deleted when the test ends. The role always comes from the checkout you run `make` in. A run name can only be used by one run at a time on a machine.
+
+Molecule removes the containers when a test ends, even if it failed. Two cases leave them behind: you interrupt the run, or it can't log out of Tailscale. Remove them with the same scenario and run name:
+
+```bash
+make molecule-destroy SCENARIO=role-machine-default RUN=a-label
+```
+
+To keep the containers while you work on a scenario, use `make molecule-converge` and `make molecule-verify` with the same two values, then `make molecule-destroy` when you're done.
+
+Don't use `molecule reset` while other runs are in progress. It removes every Molecule container on the machine, not just yours.
+
+## TLS-inspecting networks
+
 If your network re-signs TLS traffic with its own CA (a TLS-inspecting corporate proxy, or a Claude cloud session), the test containers won't trust it. Set `MOLECULE_EXTRA_CA_CERT` to that CA's certificate file, and the prepare step adds it to each test container's trust store.
 
 ```bash

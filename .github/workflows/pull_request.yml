@@ -11,11 +11,6 @@ env:
   PY_COLORS: '1'
   ANSIBLE_FORCE_COLOR: '1'
 
-defaults:
-  run:
-    # This hellish path is a combination of requirements from GitHub runners & molecule with ansible collections
-    working-directory: '/home/runner/work/ansible-collection-tailscale/ansible-collection-tailscale/collections/ansible_collections/artis3n/tailscale'
-
 jobs:
   lint:
     name: "Lint Checks"
@@ -23,15 +18,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-        with:
-          # This hellish path is a combination of requirements from GitHub runners & molecule with ansible collections
-          path: '/home/runner/work/ansible-collection-tailscale/ansible-collection-tailscale/collections/ansible_collections/artis3n/tailscale'
 
       # Technically, uv will manage python version but this action will cache it, making python installation faster
       - name: Set up Python 3.x
         uses: actions/setup-python@v7
         with:
-          python-version-file: 'collections/ansible_collections/artis3n/tailscale/pyproject.toml'
+          python-version-file: 'pyproject.toml'
 
       - name: Install dependency manager
         uses: astral-sh/setup-uv@v10.4.2
@@ -58,15 +50,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-        with:
-          # This hellish path is a combination of requirements from GitHub runners & molecule with ansible collections
-          path: '/home/runner/work/ansible-collection-tailscale/ansible-collection-tailscale/collections/ansible_collections/artis3n/tailscale'
 
       # Technically, uv will manage python version but this action will cache it, making python installation faster
       - name: Set up Python 3.x
         uses: actions/setup-python@v7
         with:
-          python-version-file: 'collections/ansible_collections/artis3n/tailscale/pyproject.toml'
+          python-version-file: 'pyproject.toml'
 
       - name: Install dependency manager
         uses: astral-sh/setup-uv@v10.4.2
@@ -78,6 +67,6 @@ jobs:
 
       - name: Run scenario with Headscale
         run: uv run molecule test --scenario-name "${{ matrix.scenario }}"
-        working-directory: 'collections/ansible_collections/artis3n/tailscale/extensions'
+        working-directory: extensions
         env:
           USE_HEADSCALE: "true"

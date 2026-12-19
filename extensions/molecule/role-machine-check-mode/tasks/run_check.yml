@@ -29,4 +29,4 @@
 
 - name: Count reported changes
   ansible.builtin.set_fact:
-    check_changes: "{{ (check_run.stdout | from_json).stats.instance.changed }}"
+    check_changes: "{{ (check_run.stdout | from_json).stats[groups.instances | first].changed }}"

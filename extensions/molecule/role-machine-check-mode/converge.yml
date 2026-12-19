@@ -41,7 +41,7 @@
           - "'`tailscale up` would run' in check_run.stdout"
 
 - name: Converge
-  hosts: instance
+  hosts: instances
   tasks:
     - name: Look for the Tailscale binary
       ansible.builtin.command: tailscale version
@@ -111,7 +111,7 @@
       ansible.builtin.command: tailscale status --json
       changed_when: false
       register: tailscale_status
-      delegate_to: instance
+      delegate_to: "{{ groups.instances | first }}"
 
     - name: Assert Tailscale is still online
       ansible.builtin.assert:
@@ -121,7 +121,7 @@
       ansible.builtin.service:
         name: tailscaled
         state: stopped
-      delegate_to: instance
+      delegate_to: "{{ groups.instances | first }}"
 
     - name: Check a stopped service
       ansible.builtin.include_tasks: tasks/run_check.yml
@@ -136,10 +136,10 @@
       ansible.builtin.service:
         name: tailscaled
         state: started
-      delegate_to: instance
+      delegate_to: "{{ groups.instances | first }}"
 
 - name: Confirm check mode changed nothing
-  hosts: instance
+  hosts: instances
   gather_facts: false
   tasks:
     - name: Wait for Tailscale to be online

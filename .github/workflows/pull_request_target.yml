@@ -15,11 +15,6 @@ env:
   PY_COLORS: '1'
   ANSIBLE_FORCE_COLOR: '1'
 
-defaults:
-  run:
-    # This hellish path is a combination of requirements from GitHub runners & molecule with ansible collections
-    working-directory: '/home/runner/work/ansible-collection-tailscale/ansible-collection-tailscale/collections/ansible_collections/artis3n/tailscale'
-
 jobs:
   molecule:
     name: "Test Distros"

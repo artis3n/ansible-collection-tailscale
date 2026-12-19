@@ -1,6 +1,6 @@
 ---
 - name: Converge
-  hosts: instance
+  hosts: instances
   tasks:
     - name: Set custom up argument
       ansible.builtin.set_fact:

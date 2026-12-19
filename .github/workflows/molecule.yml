@@ -27,11 +27,6 @@ env:
   PY_COLORS: '1'
   ANSIBLE_FORCE_COLOR: '1'
 
-defaults:
-  run:
-    # This hellish path is a combination of requirements from GitHub runners & molecule with ansible collections
-    working-directory: '/home/runner/work/ansible-collection-tailscale/ansible-collection-tailscale/collections/ansible_collections/artis3n/tailscale'
-
 jobs:
   run-scenario:
     name: "Run Molecule Scenario - ${{ inputs.image }} / ${{ inputs.scenario }}"
@@ -47,14 +42,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           # Fork PRs run only after a maintainer approves the E2E environment
           allow-unsafe-pr-checkout: true
-          # This hellish path is a combination of requirements from GitHub runners & molecule with ansible collections
-          path: '/home/runner/work/ansible-collection-tailscale/ansible-collection-tailscale/collections/ansible_collections/artis3n/tailscale'
 
       # Technically, uv will manage python version but this action will cache it, making python installation faster
       - name: Set up Python 3.x
         uses: actions/setup-python@v7
         with:
-          python-version-file: 'collections/ansible_collections/artis3n/tailscale/pyproject.toml'
+          python-version-file: 'pyproject.toml'
 
       - name: Install dependency manager
         uses: astral-sh/setup-uv@v10.4.2
@@ -64,7 +57,7 @@ jobs:
 
       - name: Run scenario
         run: uv run molecule test --scenario-name "${{ inputs.scenario }}"
-        working-directory: 'collections/ansible_collections/artis3n/tailscale/extensions'
+        working-directory: extensions
         env:
           MOLECULE_DISTRO: "${{ inputs.image }}"
           MOLECULE_COMMAND: "${{ inputs.command }}"

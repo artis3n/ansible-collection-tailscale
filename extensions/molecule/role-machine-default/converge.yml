@@ -1,6 +1,6 @@
 ---
 - name: Converge
-  hosts: instance
+  hosts: instances
   tasks:
     - name: Init tailscale credentials variables
       ansible.builtin.include_tasks: init_tailscale_vars.yml

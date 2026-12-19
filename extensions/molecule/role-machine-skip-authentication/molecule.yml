@@ -1,7 +1,9 @@
 ---
 # Common Molecule configuration is located at <project root>/.config/molecule/config.yml
 platforms:
-  - name: instance
+  - name: instance${MOLECULE_SUFFIX}
+    groups:
+      - instances
     image: ${MOLECULE_DISTRO:-geerlingguy/docker-ubuntu2604-ansible:latest}
     command: ${MOLECULE_COMMAND:-/usr/sbin/init}
     volumes:
