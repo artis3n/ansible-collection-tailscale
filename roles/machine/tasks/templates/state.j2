@@ -1,4 +1,4 @@
-{%- if auth_key_in_state -%}
+{%- if auth_key_in_state and not tailscale_controller_oauth -%}
 {{ (tailscale_args_string + ' --authkey=' + tailscale_authkey) | trim | hash('sha256') }}
 {% else %}
 {{ tailscale_args_string | trim | hash('sha256') }}

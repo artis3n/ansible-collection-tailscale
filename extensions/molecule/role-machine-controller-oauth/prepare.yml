@@ -1,0 +1,26 @@
+---
+- name: Require a dedicated Tailscale test credential
+  hosts: instances
+  gather_facts: false
+  vars_files:
+    - vars/main.yml
+  tasks:
+    - name: Check that both controller OAuth credentials are configured
+      ansible.builtin.assert:
+        that:
+          - tailscale_oauth_client_id | length > 0
+          - tailscale_oauth_client_secret | length > 0
+          - not (lookup('ansible.builtin.env', 'USE_HEADSCALE', default=false) | bool)
+        fail_msg: >-
+          Set TAILSCALE_CONTROLLER_OAUTH_CLIENT_ID and TAILSCALE_CONTROLLER_OAUTH_CLIENT_SECRET
+          for the dedicated Tailscale test tailnet and unset USE_HEADSCALE.
+        quiet: true
+
+    - name: Validate the test tag
+      ansible.builtin.assert:
+        that: tailscale_oauth_test_tag is match('^tag:[A-Za-z][A-Za-z0-9-]*$')
+        fail_msg: Set TAILSCALE_CONTROLLER_OAUTH_TAG to a full Tailscale tag such as tag:ci-worker.
+        quiet: true
+
+- name: Prepare the test host
+  ansible.builtin.import_playbook: ../role-machine-default/prepare.yml

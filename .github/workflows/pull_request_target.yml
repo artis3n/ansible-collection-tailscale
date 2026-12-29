@@ -85,6 +85,16 @@ jobs:
     secrets:
       tailscale_key: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
 
+  molecule-controller-oauth:
+    name: "Run Molecule Scenario: role-machine-controller-oauth"
+    if: vars.TAILSCALE_CONTROLLER_OAUTH_CLIENT_ID != ''
+    uses: ./.github/workflows/molecule.yml
+    with:
+      scenario: 'role-machine-controller-oauth'
+      controller_oauth_client_id: ${{ vars.TAILSCALE_CONTROLLER_OAUTH_CLIENT_ID }}
+    secrets:
+      tailscale_key: ${{ secrets.TAILSCALE_CONTROLLER_OAUTH_CLIENT_SECRET }}
+
   molecule-strategy-free:
     name: "Run Molecule Scenario: role-machine-strategy-free"
     uses: ./.github/workflows/molecule.yml

@@ -1,0 +1,22 @@
+---
+- name: Run the controller OAuth check
+  ansible.builtin.include_tasks: run_check.yml
+  vars:
+    check_flags: "{{ controller_oauth_case.flags | default(['--check', '--diff']) }}"
+    check_vars: "{{ controller_oauth_fixture | combine(controller_oauth_case.vars | default({})) }}"
+    check_expected_error: >-
+      {{ 'Controller OAuth manages authentication and requires the default Tailscale login server.'
+         if controller_oauth_case.reject | default(false) else none }}
+    controller_oauth_fixture:
+      tailscale_oauth_client_id: fixture-client-id
+      tailscale_oauth_client_secret: fixture-client-secret
+      tailscale_tags: [ci-worker]
+
+- name: Assert check mode reports enrollment without minting a key
+  ansible.builtin.assert:
+    that:
+      - check_changes > 0
+      - "'`tailscale up` would run' in check_run.stdout"
+      - "'OAuth | Mint an enrollment key on the controller' not in check_run.stdout"
+      - "'OAuth | Create a private enrollment key file' not in check_run.stdout"
+  when: not (controller_oauth_case.reject | default(false))

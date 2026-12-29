@@ -14,6 +14,9 @@ on:
       command:
         required: false
         type: string
+      controller_oauth_client_id:
+        required: false
+        type: string
       runner:
         required: false
         type: string
@@ -61,4 +64,6 @@ jobs:
         env:
           MOLECULE_DISTRO: "${{ inputs.image }}"
           MOLECULE_COMMAND: "${{ inputs.command }}"
-          TAILSCALE_CI_KEY: "${{ secrets.tailscale_key }}"
+          TAILSCALE_CI_KEY: "${{ inputs.controller_oauth_client_id == '' && secrets.tailscale_key || '' }}"
+          TAILSCALE_CONTROLLER_OAUTH_CLIENT_ID: "${{ inputs.controller_oauth_client_id }}"
+          TAILSCALE_CONTROLLER_OAUTH_CLIENT_SECRET: "${{ inputs.controller_oauth_client_id != '' && secrets.tailscale_key || '' }}"

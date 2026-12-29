@@ -7,6 +7,29 @@
     - state != "present"
     - state != "absent"
 
+- name: Determine whether to use controller OAuth
+  ansible.builtin.set_fact:
+    tailscale_controller_oauth: "{{ (tailscale_oauth_client_id | length > 0) or (tailscale_oauth_client_secret | length > 0) }}"
+
+- name: Validate controller OAuth settings
+  ansible.builtin.assert:
+    that:
+      - tailscale_oauth_client_id | length > 0
+      - tailscale_oauth_client_secret | length > 0
+      - not tailscale_authkey
+      - tailscale_tags is sequence and tailscale_tags is not string and tailscale_tags is not mapping
+      - tailscale_tags | length > 0
+      - tailscale_oauth_authkey_expiry_seconds is integer
+      - 1 <= tailscale_oauth_authkey_expiry_seconds <= 3600
+    fail_msg: >-
+      Controller OAuth requires both client credentials, a non-empty list of tailscale_tags,
+      and an integer key lifetime from 1 to 3600 seconds. Leave tailscale_authkey empty.
+    quiet: true
+  when:
+    - tailscale_controller_oauth
+    - not tailscale_up_skip
+    - state != "absent"
+
 - name: Tailscale Auth Key Required
   ansible.builtin.fail:
     msg: >
@@ -15,6 +38,7 @@
       You can create this key from: https://login.tailscale.com/admin/settings/keys .
   when:
     - not tailscale_authkey
+    - not tailscale_controller_oauth
     - not tailscale_up_skip
     - state != "absent"
 

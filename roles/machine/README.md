@@ -25,6 +25,9 @@ See the [CI worfklow](https://github.com/artis3n/ansible-role-tailscale/blob/mai
 
 - [Variables](#variables)
   - [tailscale\_authkey](#tailscale_authkey)
+  - [tailscale\_oauth\_client\_id](#tailscale_oauth_client_id)
+  - [tailscale\_oauth\_client\_secret](#tailscale_oauth_client_secret)
+  - [tailscale\_oauth\_authkey\_expiry\_seconds](#tailscale_oauth_authkey_expiry_seconds)
   - [state](#state)
   - [tailscale\_tags](#tailscale_tags)
   - [tailscale\_manage\_binaries\_skip](#tailscale_manage_binaries_skip)
@@ -46,13 +49,13 @@ See the [CI worfklow](https://github.com/artis3n/ansible-role-tailscale/blob/mai
 
 ## Variables
 
-One of either `tailscale_authkey` or `tailscale_up_skip` is required.
-In most cases you will use `tailscale_authkey`.
+Enrollment uses either `tailscale_authkey` or the controller OAuth credential pair.
+Set `tailscale_up_skip: true` to install without enrollment.
 
 If you are uninstalling Tailscale (`state: absent`),
 neither `tailscale_authkey` nor `tailscale_up_skip` is required.
 
-If you are authenticating with an OAuth key, you must also set `tailscale_tags`.
+Set `tailscale_tags` for either OAuth workflow.
 
 ### tailscale_authkey
 
@@ -82,6 +85,38 @@ If an OAuth key is used, be sure to grant the `auth_keys` scope to the OAuth cli
 
 This value should be treated as a sensitive secret.
 
+### tailscale_oauth_client_id
+
+**Default**: `""`
+
+OAuth client ID for the Tailscale-hosted tailnet. Set it together with
+[`tailscale_oauth_client_secret`](#tailscale_oauth_client_secret) to opt in to controller-side enrollment.
+Grant the client **Auth Keys: Write** and permission for the device tags in
+[`tailscale_tags`](#tailscale_tags). The controller needs HTTPS access to `api.tailscale.com`.
+
+### tailscale_oauth_client_secret
+
+**Default**: `""`
+
+OAuth client secret for controller-side enrollment. Provide it through an Ansible credential source
+and leave `tailscale_authkey` empty. The OAuth client secret and bearer token stay on the controller.
+When the role needs to enroll the node or run an explicit reauthentication, it generates a single-use
+auth key and passes it to Tailscale through a temporary file readable only by root. The target needs
+Tailscale's `file:` auth-key support. The role deletes the file after normal completion or failure;
+a connection loss can interrupt cleanup, so the key also expires. Secret-bearing tasks in this
+workflow suppress output, even with `insecurely_log_authkey: true`.
+
+Controller OAuth uses the default Tailscale login server. Use the existing `tailscale_authkey` path
+for Headscale. Changing the generated key never affects role state. For explicit reauthentication,
+set `--force-reauth` in `tailscale_args` for the run that needs it.
+
+### tailscale_oauth_authkey_expiry_seconds
+
+**Default**: `3600`
+
+Requested lifetime of a controller-generated auth key in seconds, from 1 to 3600. The key also
+expires when used successfully.
+
 ### state
 
 **Default**: `latest`
@@ -109,7 +144,7 @@ Note that neither `tailscale_authkey` nor `tailscale_up_skip` is required if `st
 Apply supplied tags to the Tailscale nodes configured by this role (via the `--advertise-tags` flag to `tailscale up`).  For more information, see [What are tags?](https://tailscale.com/kb/1068/acl-tags?q=acl%20tag#what-are-acl-tags)
 
 > [!NOTE]
-> Tags are required for OAuth clients (`tailscale_authkey` OAuth key).
+> Tags are required for direct OAuth and controller-side OAuth.
 
 Entries should not include `tag:`. For example, `tailscale_tags: ['worker']` translates to `--advertise-tags=tag:worker`.
 
@@ -174,7 +209,7 @@ Note that:
 ### tailscale_oauth_ephemeral
 
 > [!NOTE]
-> Used only when `tailscale_authkey` is an OAuth key.
+> Used for direct OAuth and controller-side OAuth.
 
 **Default**: `true`
 
@@ -183,7 +218,7 @@ Register as an [ephemeral node](https://tailscale.com/kb/1111/ephemeral-nodes), 
 ### tailscale_oauth_preauthorized
 
 > [!NOTE]
-> Used only when `tailscale_authkey` is an OAuth key.
+> Used for direct OAuth and controller-side OAuth.
 
 **Default**: `false`
 
@@ -344,6 +379,20 @@ Connect using an OAuth client secret:
         # Optionally, also include:
         tailscale_oauth_ephemeral: true
         tailscale_oauth_preauthorized: false
+```
+
+Enroll using controller-side OAuth:
+
+```yaml
+- name: Servers
+  hosts: all
+  roles:
+    - role: artis3n.tailscale.machine
+      vars:
+        tailscale_oauth_client_id: "{{ lookup('ansible.builtin.env', 'TAILSCALE_OAUTH_CLIENT_ID') }}"
+        tailscale_oauth_client_secret: "{{ lookup('ansible.builtin.env', 'TAILSCALE_OAUTH_CLIENT_SECRET') }}"
+        tailscale_tags: ["worker"]
+        tailscale_oauth_ephemeral: false
 ```
 
 Install Tailscale, but don't authenticate to the network:
