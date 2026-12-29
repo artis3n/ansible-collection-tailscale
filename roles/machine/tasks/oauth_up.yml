@@ -1,0 +1,75 @@
+---
+- name: OAuth | Determine whether Tailscale needs an enrollment key
+  vars:
+    tailscale_force_reauth_arg: >-
+      {{ tailscale_oauth_up_argv | select('match', '^--?force-reauth(?:=|$)') | last | default('') }}
+  ansible.builtin.set_fact:
+    tailscale_oauth_needs_key: >-
+      {{ tailscale_backend_state in ['NeedsLogin', 'NoState']
+         or (tailscale_force_reauth_arg is match('^--?force-reauth(?:=(?:1|t|T|true|True|TRUE))?$')) }}
+
+- name: OAuth | Bring Tailscale up
+  block:
+    - name: OAuth | Prepare a single-use enrollment key
+      when: tailscale_oauth_needs_key
+      block:
+        - name: OAuth | Mint an enrollment key on the controller
+          artis3n.tailscale.oauth_enrollment_key:
+            client_id: "{{ tailscale_oauth_client_id }}"
+            client_secret: "{{ tailscale_oauth_client_secret }}"
+            tags: "{{ tailscale_prepared_tags }}"
+            ephemeral: "{{ tailscale_oauth_ephemeral | bool }}"
+            preauthorized: "{{ tailscale_oauth_preauthorized | bool }}"
+            expiry_seconds: "{{ tailscale_oauth_authkey_expiry_seconds }}"
+          no_log: true
+          register: tailscale_oauth_enrollment
+
+        - name: OAuth | Create a private enrollment key file
+          become: true
+          ansible.builtin.tempfile:
+            state: file
+            suffix: .tailscale
+          register: tailscale_oauth_key_file
+
+        - name: OAuth | Write the enrollment key
+          become: true
+          ansible.builtin.copy:
+            content: "{{ tailscale_oauth_enrollment.key }}"
+            dest: "{{ tailscale_oauth_key_file.path }}"
+            owner: root
+            mode: '0600'
+          no_log: true
+          diff: false
+
+    - name: OAuth | Start Tailscale
+      become: true
+      ansible.builtin.command:
+        argv: >-
+          {{ ['tailscale', 'up'] + tailscale_oauth_up_argv +
+             (['--authkey=file:' + tailscale_oauth_key_file.path] if tailscale_oauth_needs_key else []) }}
+        expand_argument_vars: false
+      no_log: true
+      changed_when: true
+      notify: Confirm Tailscale is Connected
+      async: "{{ (tailscale_up_timeout | trim | int) + 10 }}"
+      poll: 5
+
+  rescue:
+    - name: OAuth | Clear state so the next run can retry
+      ansible.builtin.file:
+        path: "{{ tailscale_state_folder }}/artis3n-tailscale/state"
+        state: absent
+
+    - name: OAuth | Report enrollment failure
+      ansible.builtin.fail:
+        msg: "Controller OAuth could not bring Tailscale up. Check the failed task, OAuth scope, tags, and device approval."
+
+  always:
+    - name: OAuth | Remove the temporary enrollment key file
+      become: true
+      ansible.builtin.file:
+        path: "{{ tailscale_oauth_key_file.path }}"
+        state: absent
+      when:
+        - tailscale_oauth_needs_key
+        - tailscale_oauth_key_file.path is defined

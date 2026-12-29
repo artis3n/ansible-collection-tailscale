@@ -22,11 +22,21 @@
       - tailscale_authkey not in check_run.stdout
       - tailscale_authkey not in check_run.stderr
 
+- name: Assert the run failed with the expected error
+  ansible.builtin.assert:
+    that:
+      - check_run.rc != 0
+      - check_expected_error in (check_run.stdout ~ check_run.stderr)
+    fail_msg: "{{ check_run.stdout }}{{ check_run.stderr }}"
+  when: check_expected_error | default(none) is not none
+
 - name: Assert the run passed
   ansible.builtin.assert:
     that: check_run.rc == 0
     fail_msg: "{{ check_run.stdout }}{{ check_run.stderr }}"
+  when: check_expected_error | default(none) is none
 
 - name: Count reported changes
   ansible.builtin.set_fact:
     check_changes: "{{ (check_run.stdout | from_json).stats[groups.instances | first].changed }}"
+  when: check_expected_error | default(none) is none

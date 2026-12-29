@@ -89,6 +89,7 @@
     tailscale_status_parsed: "{{ tailscale_status.stdout | from_json }}"
   ansible.builtin.set_fact:
     tailscale_is_online: "{{ tailscale_status_parsed.Self.Online }}"
+    tailscale_backend_state: "{{ tailscale_status_parsed.BackendState | default('') }}"
     tailscale_version: "{{ tailscale_status_parsed.Version }}"
   when: tailscale_has_status
 
@@ -141,6 +142,13 @@
       {{ tailscale_tags_string | trim if tailscale_tags_string is not none else '' }}
       --timeout={{ tailscale_up_timeout | trim }}s
 
+- name: Install | Parse controller OAuth CLI arguments
+  ansible.builtin.set_fact:
+    tailscale_oauth_up_argv: "{{ tailscale_args_string | artis3n.tailscale.oauth_up_argv }}"
+  when:
+    - tailscale_controller_oauth
+    - not tailscale_up_skip
+
 - name: Install | Final `tailscale up` arguments string
   ansible.builtin.debug:
     msg: "{{ tailscale_args_string | trim }}"
@@ -159,6 +167,13 @@
   ansible.builtin.set_fact:
     tailscale_up_needed: "{{ not tailscale_up_skip and (tailscale_install_pending or state_file is changed or (tailscale_has_status and not tailscale_is_online)) }}"
 
+- name: Install | Bring Tailscale up with controller OAuth
+  ansible.builtin.include_tasks: oauth_up.yml
+  when:
+    - tailscale_controller_oauth
+    - not tailscale_check_mode
+    - tailscale_up_needed
+
 - name: Install | Bring Tailscale Up
   become: true
   ansible.builtin.command: "tailscale up {{ tailscale_args_string | trim }} --authkey={{ tailscale_authkey_string | trim }}"
@@ -169,6 +184,7 @@
   # If a failure occurred due to state changes, we still want to log a redacted version of the error if "no_log" is true
   ignore_errors: true
   when:
+    - not tailscale_controller_oauth
     - not tailscale_check_mode
     - tailscale_up_needed
   notify: Confirm Tailscale is Connected
@@ -187,6 +203,7 @@
   ansible.builtin.debug:
     msg: "{{ tailscale_start.stdout | replace(tailscale_authkey, 'REDACTED') | regex_replace('\\t', '') | split('\n') }}"
   when:
+    - not tailscale_controller_oauth
     - tailscale_start is failed
     - tailscale_start.stdout | length > 0
   register: nonsensitive_stdout
@@ -194,19 +211,23 @@
 - name: Install | Pausing to highlight stdout message above
   ansible.builtin.wait_for:
     timeout: 5
-  when: nonsensitive_stdout is not skipped
+  when:
+    - not tailscale_controller_oauth
+    - nonsensitive_stdout is not skipped
 
 - name: Install | Clear State Upon Error
   ansible.builtin.file:
     path: "{{ tailscale_state_folder }}/artis3n-tailscale/state"
     state: absent
   when:
+    - not tailscale_controller_oauth
     - tailscale_start is failed
 
 - name: Install | Report redacted failure from "tailscale up"  # noqa: no-handler
   ansible.builtin.fail:
     msg: "{{ tailscale_start.stderr | default () | replace(tailscale_authkey, 'REDACTED') | regex_replace('\\t', '') | split('\n') }}"
   when:
+    - not tailscale_controller_oauth
     - tailscale_start is failed
 
 - name: Install | Register role facts

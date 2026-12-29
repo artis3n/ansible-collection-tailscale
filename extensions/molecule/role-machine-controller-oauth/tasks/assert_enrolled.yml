@@ -1,0 +1,29 @@
+---
+- name: Read the node's live Tailscale status
+  become: true
+  ansible.builtin.command: tailscale status --json
+  changed_when: false
+  register: tailscale_live_status
+
+- name: Verify the node is online with the expected tag
+  vars:
+    tailscale_live_node: "{{ (tailscale_live_status.stdout | from_json).Self }}"
+  ansible.builtin.assert:
+    that:
+      - (tailscale_live_status.stdout | from_json).BackendState == 'Running'
+      - tailscale_live_node.Online
+      - tailscale_oauth_test_tag in (tailscale_live_node.Tags | default([]))
+    quiet: true
+
+- name: Look for temporary enrollment key files
+  become: true
+  ansible.builtin.find:
+    paths: /tmp
+    patterns: 'ansible.*.tailscale'
+    file_type: file
+  register: tailscale_enrollment_files
+
+- name: Verify the enrollment files were removed
+  ansible.builtin.assert:
+    that: tailscale_enrollment_files.matched == 0
+    quiet: true

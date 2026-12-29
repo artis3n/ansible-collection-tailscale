@@ -1,0 +1,9 @@
+---
+- name: Enroll with controller OAuth
+  hosts: instances
+  vars_files:
+    - vars/main.yml
+  tasks:
+    - name: Include the machine role
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine

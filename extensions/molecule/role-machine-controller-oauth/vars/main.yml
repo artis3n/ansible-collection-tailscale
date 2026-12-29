@@ -1,0 +1,8 @@
+---
+tailscale_oauth_client_id: "{{ lookup('ansible.builtin.env', 'TAILSCALE_CONTROLLER_OAUTH_CLIENT_ID') }}"
+tailscale_oauth_client_secret: "{{ lookup('ansible.builtin.env', 'TAILSCALE_CONTROLLER_OAUTH_CLIENT_SECRET') }}"
+tailscale_oauth_authkey_expiry_seconds: 600
+tailscale_oauth_ephemeral: true
+tailscale_oauth_preauthorized: true
+tailscale_oauth_test_tag: "{{ lookup('ansible.builtin.env', 'TAILSCALE_CONTROLLER_OAUTH_TAG', default='tag:ci-worker') }}"
+tailscale_tags: "{{ [tailscale_oauth_test_tag | regex_replace('^tag:', '')] }}"

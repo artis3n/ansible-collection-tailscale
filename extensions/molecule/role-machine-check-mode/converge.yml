@@ -40,6 +40,30 @@
           - "'Tailscale is not installed' in check_run.stdout"
           - "'`tailscale up` would run' in check_run.stdout"
 
+    - name: Check controller OAuth on an unenrolled host
+      ansible.builtin.include_tasks: tasks/check_controller_oauth.yml
+      loop:
+        - name: CLI check mode
+        - name: check_mode keyword
+          flags: []
+          vars:
+            check_keyword: true
+        - name: Quoted login server override
+          vars:
+            check_up_args: "'--login-server=https://example.invalid'"
+          reject: true
+        - name: Auth key override
+          vars:
+            check_up_args: "-authkey=fixture-key"
+          reject: true
+        - name: OAuth client secret override
+          vars:
+            check_up_args: "--client-secret fixture-secret"
+          reject: true
+      loop_control:
+        loop_var: controller_oauth_case
+        label: "{{ controller_oauth_case.name }}"
+
 - name: Converge
   hosts: instances
   tasks:

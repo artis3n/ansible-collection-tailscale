@@ -14,6 +14,12 @@ tailscale_tags: []
 # Set timeout for 'tailscale up' command in seconds
 tailscale_up_timeout: "120"
 
+# Opt in to controller-side OAuth by providing both credentials.
+tailscale_oauth_client_id: ""
+tailscale_oauth_client_secret: ""
+# Lifetime of a controller-generated single-use key, in seconds.
+tailscale_oauth_authkey_expiry_seconds: 3600
+
 # Used for OAuth authentication
 # Register as an ephemeral node (recommended)
 tailscale_oauth_ephemeral: true

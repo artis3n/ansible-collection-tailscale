@@ -1,0 +1,87 @@
+---
+- name: Verify live controller OAuth enrollment
+  hosts: instances
+  vars_files:
+    - vars/main.yml
+  tasks:
+    - name: Verify the node remains enrolled after the idempotence run
+      ansible.builtin.include_tasks: tasks/assert_enrolled.yml
+
+    - name: Reauthenticate via an explicit request
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+      vars:
+        tailscale_args: --force-reauth
+
+    - name: Verify a new key was issued for reauthentication
+      ansible.builtin.assert:
+        that:
+          - tailscale_oauth_enrollment is changed
+          - tailscale_oauth_enrollment.key is defined
+      no_log: true
+
+    - name: Verify reauthentication completed
+      ansible.builtin.include_tasks: tasks/assert_enrolled.yml
+
+    - name: Log out of the disposable test node before replay
+      become: true
+      ansible.builtin.command: tailscale logout
+      changed_when: true
+
+    - name: Try to enroll using the consumed key
+      become: true
+      block:
+        - name: Create a private replay key file
+          ansible.builtin.tempfile:
+            state: file
+            suffix: .tailscale
+          register: tailscale_replay_file
+
+        - name: Write the consumed enrollment key
+          ansible.builtin.copy:
+            content: "{{ tailscale_oauth_enrollment.key }}"
+            dest: "{{ tailscale_replay_file.path }}"
+            owner: root
+            mode: '0600'
+          no_log: true
+          diff: false
+
+        - name: Replay the consumed key
+          ansible.builtin.command:
+            argv:
+              - tailscale
+              - up
+              - "--authkey=file:{{ tailscale_replay_file.path }}"
+              - "--advertise-tags={{ tailscale_oauth_test_tag }}"
+              - --timeout=30s
+          register: tailscale_replay
+          failed_when: false
+          changed_when: false
+          no_log: true
+
+        - name: Classify the replay result without printing command output
+          ansible.builtin.set_fact:
+            tailscale_replay_rejected: >-
+              {{ tailscale_replay.rc != 0 and
+                 ('invalid key' in (tailscale_replay.stderr | lower)
+                  or 'already used' in (tailscale_replay.stderr | lower)) }}
+          no_log: true
+
+        - name: Verify the consumed key was rejected
+          ansible.builtin.assert:
+            that: tailscale_replay_rejected
+            fail_msg: "Tailscale did not report an invalid or consumed key (exit code {{ tailscale_replay.rc }})."
+
+      always:
+        - name: Remove the replay key file
+          ansible.builtin.file:
+            path: "{{ tailscale_replay_file.path }}"
+            state: absent
+          when: tailscale_replay_file.path is defined
+
+    - name: Enroll again to verify a newly issued key still works
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+
+    - name: Verify the fresh key worked
+      ansible.builtin.include_tasks: tasks/assert_enrolled.yml
